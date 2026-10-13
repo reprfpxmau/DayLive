@@ -1,0 +1,18 @@
+# === FastAPI 核心 ===
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+pydantic-settings==2.5.2
+
+# === LangChain 生态（后续真实 AI 能力启用）===
+# langchain==0.3.1
+# langchain-community==0.3.1
+# langchain-dashvector  # DashVector 向量库集成
+# pydashscope          # 阿里 DashScope 大模型 + embedding
+
+# === Kafka（后续异步任务启用）===
+# kafka-python==2.0.2
+
+# === 基础设施 ===
+python-dotenv==1.0.1
+httpx==0.27.2          # 同步 HTTP 客户端

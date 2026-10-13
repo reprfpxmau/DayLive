@@ -1,0 +1,7 @@
+# 公共配置（所有环境共享）
+# 环境差异放 application-{profile}.yml：dev=本地 / prod=生产
+spring:
+  application:
+    name: daylive-spring
+  profiles:
+    active: dev   # 本地默认 dev；生产启动时加 --spring.profiles.active=prod 覆盖

@@ -1,0 +1,49 @@
+# ========== Python ==========
+daylive-python-ai/.venv/
+daylive-python-ai/__pycache__/
+daylive-python-ai/**/__pycache__/
+daylive-python-ai/*.pyc
+daylive-python-ai/*.pyo
+daylive-python-ai/.pytest_cache/
+daylive-python-ai/.mypy_cache/
+
+# ========== Java / Spring Boot ==========
+daylive-spring/target/
+daylive-spring/*.class
+daylive-spring/*.iml
+
+# ========== Node / uni-app（未来） ==========
+daylive-uni/node_modules/
+daylive-uni/dist/
+daylive-uni/.cache/
+daylive-uni/*.log
+
+# ========== IDE ==========
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+
+# ========== OS ==========
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========== 临时文件 ==========
+*.log
+*.tmp
+*.bak
+.screenshots/
+
+# ========== 本地配置（含敏感信息） ==========
+*.env
+*.env.local
+daylive-python-ai/.env
+daylive-spring/src/main/resources/application-local.yml
+
+# ========== Docker ==========
+daylive-infra/data/
