@@ -1,0 +1,92 @@
+package com.aidiary.common.exception;
+
+import com.aidiary.common.result.Result;
+import com.aidiary.common.result.ResultCode;
+import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ServerWebInputException;
+import org.springframework.web.server.UnsupportedMediaTypeStatusException;
+
+import java.util.stream.Collectors;
+
+/**
+ * 全局异常处理器：所有异常统一转换为 Result JSON 返回，HTTP 状态码恒为 200（业务码在 body 中）
+ *
+ * <p>本项目使用 WebFlux 技术栈，注意：
+ * <ul>
+ *   <li>Body 解析失败抛 {@link ServerWebInputException}（而非 MVC 的 HttpMessageNotReadableException）</li>
+ *   <li>@Valid 校验失败抛 {@link org.springframework.web.bind.support.WebExchangeBindException}，
+ *       它是 {@link MethodArgumentNotValidException} 的子类，因此 catch 父类即可两者通吃</li>
+ * </ul>
+ */
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    /** 业务异常：错误码与提示信息来自异常本身；data 非空时附带（如 40005 注销态返回 canRestore / restore_deadline） */
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<Result<Object>> handleBusiness(BusinessException ex) {
+        log.warn("业务异常 code={} message={}", ex.getCode(), ex.getMessage());
+        if (ex.getData() != null) {
+            return ResponseEntity.ok(Result.fail(ex.getCode(), ex.getMessage(), ex.getData()));
+        }
+        return ResponseEntity.ok(Result.fail(ex.getCode(), ex.getMessage()));
+    }
+
+    /** @Valid 请求体校验失败（含 WebExchangeBindException） */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Result<Void>> handleValidation(MethodArgumentNotValidException ex) {
+        String detail = ex.getBindingResult().getFieldErrors().stream()
+                .map(fe -> fe.getField() + " " + fe.getDefaultMessage())
+                .collect(Collectors.joining("; "));
+        log.warn("参数校验失败: {}", detail);
+        return ResponseEntity.ok(Result.fail(ResultCode.PARAM_ERROR, detail));
+    }
+
+    /** 方法级 @Validated 参数校验失败（路径变量 / 请求参数上的约束注解） */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Result<Void>> handleConstraint(ConstraintViolationException ex) {
+        String detail = ex.getConstraintViolations().stream()
+                .map(v -> v.getPropertyPath() + " " + v.getMessage())
+                .collect(Collectors.joining("; "));
+        log.warn("参数约束失败: {}", detail);
+        return ResponseEntity.ok(Result.fail(ResultCode.PARAM_ERROR, detail));
+    }
+
+    /** 请求体 JSON 解析失败 */
+    @ExceptionHandler({ServerWebInputException.class, HttpMessageNotReadableException.class})
+    public ResponseEntity<Result<Void>> handleUnreadable(Exception ex) {
+        log.warn("请求体解析失败: {}", ex.getMessage());
+        return ResponseEntity.ok(Result.fail(ResultCode.PARAM_ERROR, "请求体格式错误"));
+    }
+
+    /** 参数类型不匹配（如路径变量传了非数字） */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Result<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        log.warn("参数类型错误: {}", ex.getMessage());
+        return ResponseEntity.ok(Result.fail(ResultCode.PARAM_ERROR, "参数类型错误"));
+    }
+
+    /** Content-Type 不支持 */
+    @ExceptionHandler(UnsupportedMediaTypeStatusException.class)
+    public ResponseEntity<Result<Void>> handleUnsupportedMedia(UnsupportedMediaTypeStatusException ex) {
+        log.warn("不支持的媒体类型: {}", ex.getMessage());
+        return ResponseEntity.ok(Result.fail(ResultCode.PARAM_ERROR, "不支持的请求类型"));
+    }
+
+    /** 兜底：未预期异常，不打原始堆栈给前端 */
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.OK)
+    public ResponseEntity<Result<Void>> handleUnexpected(Exception ex) {
+        log.error("未预期异常", ex);
+        return ResponseEntity.ok(Result.fail(ResultCode.SYSTEM_ERROR));
+    }
+}
