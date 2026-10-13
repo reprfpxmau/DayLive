@@ -2985,9 +2985,9 @@ services:
 
   mysql:
     image: mysql:8.0
-    ports: ["3306:3306"]
+    ports: ["3307:3307"]
     environment:
-      MYSQL_ROOT_PASSWORD: 688748
+      MYSQL_ROOT_PASSWORD: 123456
       MYSQL_DATABASE: ai_diary
     volumes: ["mysql_data:/var/lib/mysql"]
 
