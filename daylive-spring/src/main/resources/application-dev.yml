@@ -68,3 +68,8 @@ ai:
 logging:
   level:
     com.aidiary: debug
+
+wx:
+  mini:
+    appid: wxcfa86c0dae1b7936
+    secret: a91cfc3b3e278b97ccce6c386b423435

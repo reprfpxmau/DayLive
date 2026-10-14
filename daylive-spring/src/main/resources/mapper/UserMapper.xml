@@ -1,0 +1,46 @@
+<?xml version= "1.0" encoding= "UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace = "com.aidiary.modules.user.mapper.UserMapper">
+
+    <!-- 通用列清单 -->
+    <!-- 用来查询当前的字段，可添加/减少 -->
+    <sql id="Base_Column_List">
+        id,openid,unionid,phone_encrypted,phone_hash,nickname
+        ,avatar_url,gender,timezone,ai_daily_quota,remind_enabled,remind_time
+        ,last_login_at,status,created_at,deleted
+    </sql>
+
+    <!-- 根据openid查询正常用户 (deleted = 0) -->
+    <select id="selectByOpenid" resultType="com.aidiary.modules.user.entity.User">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE openid = #{openid} AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 根据openid查询状态最新的一条 按id倒叙取第一条 -->
+    <select id="selectByLatestByOpenid" resultType="com.aidiary.modules.user.entity.User">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE openid = #{openid}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 新增用户 其余字段有默认值-->
+    <!-- useGeneratedKeys="true"用于获取自增主键并且回填到user.id-->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user` (openid,nickname,avatar_url,last_login_at)
+        VALUES
+        (#{openid}, #{nickname}, #{avatarUrl}, #{lastLoginAt})
+    </insert>
+
+    <update id="updateLastLoginAt">
+        UPDATE `user`
+        SET last_login_at = #{lastLoginAt}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+</mapper>
