@@ -9,5 +9,4 @@ class DayliveSpringApplicationTests {
 	@Test
 	void contextLoads() {
 	}
-
 }

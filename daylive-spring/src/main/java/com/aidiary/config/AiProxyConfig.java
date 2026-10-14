@@ -19,7 +19,7 @@ public class AiProxyConfig {
 
         return WebClient.builder()
                 .baseUrl(aiProxyBaseUrl)
-                .defaultHeader("Authorization",aiProxyApiKey)
+                .defaultHeader("X-Internal-Key",aiProxyApiKey)
                 .defaultHeader( "Content-Type" , "application/json" )
                 .codecs(configurer -> configurer.defaultCodecs().maxInMemorySize(4 * 1024 * 1024))
                 .build();
