@@ -1,0 +1,201 @@
+.seg {
+	display: flex;
+	flex-direction: row;
+	margin-top: 12rpx;
+	padding: 8rpx;
+	background: #F5F0E1;
+	border-radius: 999rpx;
+}
+.seg__item {
+	flex: 1;
+	height: 66rpx;
+	border-radius: 999rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: all .18s ease;
+}
+.seg__item--on {
+	background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+	box-shadow: 0 6rpx 14rpx rgba(224, 178, 46, .22);
+}
+.seg__t {
+	font-size: 27rpx;
+	color: var(--ink-3);
+}
+.seg__item--on .seg__t {
+	color: var(--ink-on-primary);
+	font-weight: 700;
+}
+
+/* 日历 */
+.cal {
+	margin-top: 26rpx;
+	padding: 28rpx 20rpx 22rpx;
+}
+.cal__head {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 12rpx;
+}
+.cal__nav {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.cal__arrow {
+	width: 18rpx;
+	height: 18rpx;
+	border-top: 4rpx solid var(--ink-3);
+	border-right: 4rpx solid var(--ink-3);
+}
+.cal__arrow--l {
+	transform: rotate(-135deg);
+	margin-left: 6rpx;
+}
+.cal__arrow--r {
+	transform: rotate(45deg);
+	margin-right: 6rpx;
+}
+.cal__title {
+	font-size: 30rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+.cal__week {
+	display: flex;
+	flex-direction: row;
+	margin-top: 18rpx;
+}
+.cal__week-t {
+	flex: 1;
+	text-align: center;
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+.cal__grid {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	margin-top: 8rpx;
+}
+.cal__cell {
+	width: 14.28%;
+	height: 84rpx;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+}
+.cal__cell--on {
+	background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+	border-radius: 22rpx;
+	box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, .26);
+}
+.cal__day {
+	font-size: 27rpx;
+	color: var(--ink-2);
+	line-height: 1.1;
+}
+.cal__cell--on .cal__day {
+	font-weight: 700;
+	color: var(--ink-on-primary);
+}
+.cal__mark {
+	width: 10rpx;
+	height: 10rpx;
+	border-radius: 50%;
+	margin-top: 6rpx;
+}
+.cal__cell--on .cal__mark {
+	background: #7A6420 !important;
+}
+.cal__legend {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 18rpx;
+	margin-top: 16rpx;
+	padding: 16rpx 12rpx 0;
+	border-top: 2rpx dashed var(--line);
+}
+.cal__legend-item {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+.cal__legend-dot {
+	width: 12rpx;
+	height: 12rpx;
+	border-radius: 50%;
+	margin-right: 8rpx;
+}
+.cal__legend-t {
+	font-size: 21rpx;
+	color: var(--ink-3);
+}
+
+.daylabel {
+	display: flex;
+	flex-direction: row;
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 38rpx 0 20rpx;
+}
+.daylabel__t {
+	font-size: 30rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+.daylabel__n {
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+
+/* 时间线 */
+.search {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	height: 84rpx;
+	margin-top: 26rpx;
+	padding: 0 26rpx;
+	background: var(--card);
+	border: 2rpx solid var(--line);
+	border-radius: 999rpx;
+}
+.search__icon {
+	width: 36rpx;
+	height: 36rpx;
+	margin-right: 14rpx;
+	opacity: .8;
+}
+.search__input {
+	flex: 1;
+	font-size: 27rpx;
+	color: var(--ink);
+}
+.search__ph {
+	color: var(--ink-3);
+}
+.tl__head {
+	display: flex;
+	flex-direction: row;
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 38rpx 0 18rpx;
+}
+.tl__date {
+	font-size: 28rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+.tl__mood {
+	font-size: 22rpx;
+	color: var(--ink-3);
+}

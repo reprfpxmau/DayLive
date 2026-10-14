@@ -1,0 +1,52 @@
+.cin {
+	background: var(--bg);
+	padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+	border-top: 2rpx solid var(--line-soft);
+}
+.cin__bar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+.cin__tool {
+	width: 64rpx;
+	height: 64rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+.cin__tool--last {
+	margin-left: 8rpx;
+}
+.cin__icon {
+	width: 44rpx;
+	height: 44rpx;
+}
+.cin__field {
+	flex: 1;
+	min-width: 0;
+	height: 76rpx;
+	background: var(--card);
+	border: 2rpx solid var(--line);
+	border-radius: 38rpx;
+	padding: 0 26rpx;
+	margin: 0 12rpx;
+	display: flex;
+	align-items: center;
+}
+.cin__input {
+	width: 100%;
+	height: 76rpx;
+	font-size: 29rpx;
+	color: var(--ink);
+}
+.cin__ph {
+	color: var(--ink-3);
+	font-size: 28rpx;
+}
+.cin__send {
+	width: 40rpx;
+	height: 40rpx;
+	margin-left: 4rpx;
+}

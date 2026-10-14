@@ -1,0 +1,94 @@
+.lg {
+	position: relative;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 0 56rpx calc(70rpx + env(safe-area-inset-bottom));
+	background: linear-gradient(180deg, #FFFDF4 0%, #FFF7DE 52%, #FFEFC4 100%);
+	overflow: hidden;
+}
+.lg__glow {
+	position: absolute;
+	top: -140rpx;
+	left: -200rpx;
+	width: 560rpx;
+	height: 560rpx;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(247, 206, 69, .34) 0%, rgba(247, 206, 69, 0) 70%);
+}
+.lg__hero {
+	position: relative;
+	z-index: 1;
+	margin-top: calc(180rpx + env(safe-area-inset-top));
+}
+.lg__title {
+	position: relative;
+	z-index: 1;
+	margin-top: 24rpx;
+	font-size: 42rpx;
+	font-weight: 700;
+	color: var(--ink);
+	letter-spacing: 1rpx;
+}
+.lg__desc {
+	position: relative;
+	z-index: 1;
+	margin-top: 14rpx;
+	font-size: 26rpx;
+	color: #A79063;
+	text-align: center;
+	line-height: 1.7;
+}
+.lg__actions {
+	position: relative;
+	z-index: 1;
+	width: 100%;
+	margin-top: auto;
+	padding-top: 70rpx;
+}
+.lg__skip {
+	margin-top: 22rpx;
+}
+.lg__agree {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-top: 36rpx;
+}
+.lg__box {
+	width: 34rpx;
+	height: 34rpx;
+	border-radius: 10rpx;
+	border: 3rpx solid #DCD0AE;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: 14rpx;
+	flex-shrink: 0;
+}
+.lg__box--on {
+	background: var(--primary);
+	border-color: var(--primary-deep);
+}
+.lg__tick {
+	font-size: 22rpx;
+	color: #7A6420;
+	font-weight: 700;
+}
+.lg__agree-txt {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.lg__agree-t {
+	font-size: 23rpx;
+	color: #B39A5E;
+}
+.lg__link {
+	font-size: 23rpx;
+	color: #8C7333;
+	text-decoration: underline;
+}

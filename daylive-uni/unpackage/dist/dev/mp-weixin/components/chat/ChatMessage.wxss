@@ -1,0 +1,112 @@
+/**
+ * 这里是uni-app内置的常用样式变量
+ *
+ * uni-app 官方扩展插件及插件市场（https://ext.dcloud.net.cn）上很多三方插件均使用了这些样式变量
+ * 如果你是插件开发者，建议你使用scss预处理，并在插件代码中直接使用这些变量（无需 import 这个文件），方便用户通过搭积木的方式开发整体风格一致的App
+ *
+ */
+/**
+ * 如果你是App开发者（插件使用者），你可以通过修改这些变量来定制自己的插件主题，实现自定义主题功能
+ *
+ * 如果你的项目同样使用了scss预处理，你也可以直接在你的 scss 代码中使用如下变量，同时无需 import 这个文件
+ */
+/* 颜色变量 */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+.msg.data-v-352d0af0 {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 36rpx;
+  animation: dlRise 0.4s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+.msg--user.data-v-352d0af0 {
+  justify-content: flex-end;
+}
+.msg__avatar.data-v-352d0af0 {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  margin-right: 18rpx;
+  flex-shrink: 0;
+}
+.msg__body.data-v-352d0af0 {
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+}
+.msg__bubble.data-v-352d0af0 {
+  padding: 24rpx 28rpx;
+  border-radius: 26rpx;
+  font-size: 29rpx;
+  line-height: 1.68;
+  letter-spacing: 0.3rpx;
+}
+.msg__bubble--ai.data-v-352d0af0 {
+  background: var(--card);
+  color: var(--ink);
+  border: 2rpx solid var(--line-soft);
+  border-top-left-radius: 10rpx;
+  box-shadow: var(--shadow-soft);
+}
+.msg__bubble--user.data-v-352d0af0 {
+  background: linear-gradient(180deg, #FBDC6B 0%, #F7CE45 100%);
+  color: var(--ink-on-primary);
+  border-top-right-radius: 10rpx;
+  box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, 0.22);
+}
+.msg__text.data-v-352d0af0 {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg__foot.data-v-352d0af0 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 10rpx;
+}
+.msg__foot--right.data-v-352d0af0 {
+  justify-content: flex-end;
+}
+.msg__aigc.data-v-352d0af0 {
+  font-size: 20rpx;
+  color: var(--ink-3);
+  background: var(--bg-sunk);
+  border-radius: 8rpx;
+  padding: 2rpx 10rpx;
+  margin-right: 12rpx;
+}
+.msg__time.data-v-352d0af0 {
+  font-size: 20rpx;
+  color: var(--ink-3);
+}
+.msg__dots.data-v-352d0af0 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding-top: 10rpx;
+}
+.msg__dot.data-v-352d0af0 {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--primary-deep);
+  margin-right: 10rpx;
+  animation: dlBlink 1.2s infinite ease-in-out;
+}
+.msg__dot.data-v-352d0af0:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.msg__dot.data-v-352d0af0:nth-child(3) {
+  animation-delay: 0.36s;
+}

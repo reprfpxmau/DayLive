@@ -1,0 +1,26 @@
+.mtag {
+	display: inline-flex;
+	align-items: center;
+	border-radius: 999rpx;
+	font-weight: 600;
+}
+.mtag--sm {
+	height: 44rpx;
+	padding: 0 18rpx;
+	font-size: 22rpx;
+}
+.mtag--md {
+	height: 60rpx;
+	padding: 0 24rpx;
+	font-size: 26rpx;
+}
+.mtag__emoji {
+	font-size: 24rpx;
+	line-height: 1;
+}
+.mtag--md .mtag__emoji {
+	font-size: 28rpx;
+}
+.mtag__name {
+	margin-left: 8rpx;
+}

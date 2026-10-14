@@ -1,0 +1,293 @@
+/* ==========================================================================
+   DayLive · AI 日记 —— 全局样式
+   仅放「跨页面复用的工具类 / 动效」，业务样式仍写在各自 .vue 的 scoped 块中。
+   由 App.vue 一次性引入（App.vue 的 style 为全局作用域），全端生效。
+   ========================================================================== */
+@import './variables.scss';
+
+view, text, button, input, textarea, scroll-view {
+	box-sizing: border-box;
+}
+
+/* ------------------------------------------------ 布局工具类 */
+.dl-page {
+	min-height: 100vh;
+	padding-bottom: 48rpx;
+}
+.dl-tab-page {
+	padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
+}
+.dl-pad {
+	padding-left: var(--pad);
+	padding-right: var(--pad);
+}
+.dl-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+.dl-between {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+}
+.dl-col {
+	display: flex;
+	flex-direction: column;
+}
+.dl-center {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.dl-fill {
+	flex: 1;
+	min-width: 0;
+}
+.dl-gap-s {
+	gap: 12rpx;
+}
+.dl-gap-m {
+	gap: 20rpx;
+}
+
+/* ------------------------------------------------ 卡片 */
+.dl-card {
+	background: var(--card);
+	border-radius: var(--r-card);
+	box-shadow: var(--shadow);
+	border: 2rpx solid var(--line-soft);
+}
+.dl-card--warm {
+	background: linear-gradient(160deg, #FFFAE9 0%, #FFFDF7 60%);
+	border: 2rpx solid #F4E9C9;
+}
+
+/* 区块标题：暖黄小方点 + 标题 + 右侧动作 */
+.dl-sec {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin: 44rpx 0 20rpx;
+}
+.dl-sec__left {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+.dl-sec__tick {
+	width: 10rpx;
+	height: 32rpx;
+	border-radius: 6rpx;
+	background: linear-gradient(180deg, #F9D95C 0%, #F0BC33 100%);
+	margin-right: 16rpx;
+}
+.dl-sec__title {
+	font-size: 34rpx;
+	font-weight: 700;
+	color: var(--ink);
+	letter-spacing: 1rpx;
+}
+.dl-sec__more {
+	font-size: 24rpx;
+	color: var(--ink-3);
+}
+
+/* ------------------------------------------------ 按钮 */
+.dl-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 88rpx;
+	border-radius: var(--r-chip);
+	font-size: 30rpx;
+	font-weight: 600;
+	transition: transform .16s ease, box-shadow .16s ease;
+}
+.dl-btn--primary {
+	background: linear-gradient(180deg, #FBDC6B 0%, #F7CE45 100%);
+	color: var(--ink-on-primary);
+	box-shadow: 0 8rpx 22rpx rgba(224, 178, 46, .28);
+}
+.dl-btn--ghost {
+	background: transparent;
+	color: var(--ink-2);
+	border: 2rpx solid #E6DCC0;
+}
+.dl-btn--disabled {
+	background: #EDE7D6;
+	color: #B7AE9A;
+}
+.dl-btn:active {
+	transform: scale(.975);
+}
+.dl-btn--block {
+	width: 100%;
+}
+/* 小圆形主按钮（输入区发送键） */
+.dl-fab {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 76rpx;
+	height: 76rpx;
+	border-radius: 50%;
+	background: linear-gradient(180deg, #FBDC6B 0%, #F3C43A 100%);
+	box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, .30);
+}
+
+/* ------------------------------------------------ 标签 / 胶囊 */
+.dl-chip {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 62rpx;
+	padding: 0 28rpx;
+	border-radius: var(--r-chip);
+	background: #F6F1E2;
+	color: var(--ink-2);
+	font-size: 26rpx;
+}
+.dl-chip--active {
+	background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+	color: var(--ink-on-primary);
+	font-weight: 600;
+	box-shadow: 0 4rpx 14rpx rgba(224, 178, 46, .26);
+}
+.dl-tag {
+	display: inline-flex;
+	align-items: center;
+	height: 40rpx;
+	padding: 0 16rpx;
+	border-radius: 10rpx;
+	background: var(--primary-soft);
+	color: #A8842A;
+	font-size: 22rpx;
+}
+
+/* 图标磁贴：圆角方块 + 线性图标 */
+.dl-tile {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 84rpx;
+	height: 84rpx;
+	border-radius: 26rpx;
+	background: var(--primary-soft);
+}
+.dl-tile--plain {
+	background: #F7F3E7;
+}
+.dl-tile__img {
+	width: 44rpx;
+	height: 44rpx;
+}
+
+/* 列表项 */
+.dl-item {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding: 24rpx 0;
+}
+.dl-item__label {
+	font-size: 29rpx;
+	color: var(--ink);
+}
+.dl-item__value {
+	font-size: 26rpx;
+	color: var(--ink-3);
+}
+.dl-split {
+	height: 2rpx;
+	background: var(--line-soft);
+}
+
+/* ------------------------------------------------ 文本 */
+.t-ink {
+	color: var(--ink);
+}
+.t-2 {
+	color: var(--ink-2);
+}
+.t-3 {
+	color: var(--ink-3);
+}
+.t-primary {
+	color: var(--primary-deep);
+}
+.t-xs {
+	font-size: 22rpx;
+}
+.t-sm {
+	font-size: 24rpx;
+}
+.t-md {
+	font-size: 28rpx;
+}
+.t-lg {
+	font-size: 32rpx;
+}
+.t-xl {
+	font-size: 40rpx;
+	font-weight: 700;
+}
+.t-bold {
+	font-weight: 700;
+}
+.t-mid {
+	font-weight: 600;
+}
+.ellipsis {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.clamp2 {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+/* ------------------------------------------------ 动效：入场上浮 */
+@keyframes dlRise {
+	from {
+		opacity: 0;
+		transform: translateY(24rpx);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+.rise {
+	animation: dlRise .46s cubic-bezier(.22, .8, .3, 1) both;
+}
+.rise-1 { animation-delay: .05s; }
+.rise-2 { animation-delay: .12s; }
+.rise-3 { animation-delay: .19s; }
+.rise-4 { animation-delay: .26s; }
+.rise-5 { animation-delay: .33s; }
+.rise-6 { animation-delay: .40s; }
+
+/* 骨架屏 */
+@keyframes dlShimmer {
+	0% { background-position: 0 0; }
+	100% { background-position: -1200rpx 0; }
+}
+.dl-skel {
+	background: linear-gradient(90deg, #F4EEDF 25%, #FBF7EC 37%, #F4EEDF 63%);
+	background-size: 1200rpx 100%;
+	animation: dlShimmer 1.4s ease infinite;
+	border-radius: 12rpx;
+}
+
+/* 打字机三点 */
+@keyframes dlBlink {
+	0%, 80%, 100% { opacity: .25; transform: translateY(0); }
+	40% { opacity: 1; transform: translateY(-6rpx); }
+}

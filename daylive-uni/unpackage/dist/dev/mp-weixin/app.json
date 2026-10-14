@@ -1,0 +1,97 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/chat/index",
+    "pages/diary/index",
+    "pages/profile/index",
+    "pages/guide/index",
+    "pages/login/index"
+  ],
+  "subPackages": [
+    {
+      "root": "pages-sub/diary-sub",
+      "pages": [
+        "diary-detail/index",
+        "diary-edit/index",
+        "recycle/index"
+      ]
+    },
+    {
+      "root": "pages-sub/user-sub",
+      "pages": [
+        "mood/index",
+        "memory/index",
+        "settings/index",
+        "data-export/index",
+        "agreement/privacy",
+        "agreement/user-terms"
+      ]
+    },
+    {
+      "root": "pages-sub/feedback",
+      "pages": [
+        "index"
+      ]
+    }
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "AI日记",
+    "navigationBarBackgroundColor": "#FFFCF3",
+    "backgroundColor": "#FFFCF3",
+    "backgroundColorTop": "#FFFCF3",
+    "backgroundColorBottom": "#FFFCF3",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#A79C88",
+    "selectedColor": "#E0B22E",
+    "backgroundColor": "#FFFCF3",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "static/icons/tab-home.png",
+        "selectedIconPath": "static/icons/tab-home-on.png"
+      },
+      {
+        "pagePath": "pages/chat/index",
+        "text": "对话",
+        "iconPath": "static/icons/tab-chat.png",
+        "selectedIconPath": "static/icons/tab-chat-on.png"
+      },
+      {
+        "pagePath": "pages/diary/index",
+        "text": "日记",
+        "iconPath": "static/icons/tab-diary.png",
+        "selectedIconPath": "static/icons/tab-diary-on.png"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的",
+        "iconPath": "static/icons/tab-my.png",
+        "selectedIconPath": "static/icons/tab-my-on.png"
+      }
+    ]
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "networkTimeout": {
+    "request": 60000,
+    "uploadFile": 60000,
+    "downloadFile": 60000
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于获取当地天气，丰富日记内容"
+    },
+    "scope.record": {
+      "desc": "用于语音输入日记内容"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation"
+  ],
+  "__usePrivacyCheck__": true,
+  "usingComponents": {}
+}

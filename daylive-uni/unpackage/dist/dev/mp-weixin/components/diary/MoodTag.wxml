@@ -1,0 +1,1 @@
+<view class="{{['mtag', 'data-v-466f71bd', d]}}" style="{{'background:' + e + ';' + ('color:' + f)}}"><text class="mtag__emoji data-v-466f71bd">{{a}}</text><text wx:if="{{b}}" class="mtag__name data-v-466f71bd">{{c}}</text></view>

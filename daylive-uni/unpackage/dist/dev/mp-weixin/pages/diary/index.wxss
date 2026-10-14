@@ -1,0 +1,225 @@
+/**
+ * 这里是uni-app内置的常用样式变量
+ *
+ * uni-app 官方扩展插件及插件市场（https://ext.dcloud.net.cn）上很多三方插件均使用了这些样式变量
+ * 如果你是插件开发者，建议你使用scss预处理，并在插件代码中直接使用这些变量（无需 import 这个文件），方便用户通过搭积木的方式开发整体风格一致的App
+ *
+ */
+/**
+ * 如果你是App开发者（插件使用者），你可以通过修改这些变量来定制自己的插件主题，实现自定义主题功能
+ *
+ * 如果你的项目同样使用了scss预处理，你也可以直接在你的 scss 代码中使用如下变量，同时无需 import 这个文件
+ */
+/* 颜色变量 */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+.seg.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  margin-top: 12rpx;
+  padding: 8rpx;
+  background: #F5F0E1;
+  border-radius: 999rpx;
+}
+.seg__item.data-v-a0ade4e2 {
+  flex: 1;
+  height: 66rpx;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s ease;
+}
+.seg__item--on.data-v-a0ade4e2 {
+  background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+  box-shadow: 0 6rpx 14rpx rgba(224, 178, 46, 0.22);
+}
+.seg__t.data-v-a0ade4e2 {
+  font-size: 27rpx;
+  color: var(--ink-3);
+}
+.seg__item--on .seg__t.data-v-a0ade4e2 {
+  color: var(--ink-on-primary);
+  font-weight: 700;
+}
+
+/* 日历 */
+.cal.data-v-a0ade4e2 {
+  margin-top: 26rpx;
+  padding: 28rpx 20rpx 22rpx;
+}
+.cal__head.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12rpx;
+}
+.cal__nav.data-v-a0ade4e2 {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cal__arrow.data-v-a0ade4e2 {
+  width: 18rpx;
+  height: 18rpx;
+  border-top: 4rpx solid var(--ink-3);
+  border-right: 4rpx solid var(--ink-3);
+}
+.cal__arrow--l.data-v-a0ade4e2 {
+  transform: rotate(-135deg);
+  margin-left: 6rpx;
+}
+.cal__arrow--r.data-v-a0ade4e2 {
+  transform: rotate(45deg);
+  margin-right: 6rpx;
+}
+.cal__title.data-v-a0ade4e2 {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cal__week.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  margin-top: 18rpx;
+}
+.cal__week-t.data-v-a0ade4e2 {
+  flex: 1;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--ink-3);
+}
+.cal__grid.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 8rpx;
+}
+.cal__cell.data-v-a0ade4e2 {
+  width: 14.28%;
+  height: 84rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.cal__cell--on.data-v-a0ade4e2 {
+  background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+  border-radius: 22rpx;
+  box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, 0.26);
+}
+.cal__day.data-v-a0ade4e2 {
+  font-size: 27rpx;
+  color: var(--ink-2);
+  line-height: 1.1;
+}
+.cal__cell--on .cal__day.data-v-a0ade4e2 {
+  font-weight: 700;
+  color: var(--ink-on-primary);
+}
+.cal__mark.data-v-a0ade4e2 {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  margin-top: 6rpx;
+}
+.cal__cell--on .cal__mark.data-v-a0ade4e2 {
+  background: #7A6420 !important;
+}
+.cal__legend.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 18rpx;
+  margin-top: 16rpx;
+  padding: 16rpx 12rpx 0;
+  border-top: 2rpx dashed var(--line);
+}
+.cal__legend-item.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.cal__legend-dot.data-v-a0ade4e2 {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  margin-right: 8rpx;
+}
+.cal__legend-t.data-v-a0ade4e2 {
+  font-size: 21rpx;
+  color: var(--ink-3);
+}
+.daylabel.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 38rpx 0 20rpx;
+}
+.daylabel__t.data-v-a0ade4e2 {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--ink);
+}
+.daylabel__n.data-v-a0ade4e2 {
+  font-size: 22rpx;
+  color: var(--ink-3);
+}
+
+/* 时间线 */
+.search.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 84rpx;
+  margin-top: 26rpx;
+  padding: 0 26rpx;
+  background: var(--card);
+  border: 2rpx solid var(--line);
+  border-radius: 999rpx;
+}
+.search__icon.data-v-a0ade4e2 {
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 14rpx;
+  opacity: 0.8;
+}
+.search__input.data-v-a0ade4e2 {
+  flex: 1;
+  font-size: 27rpx;
+  color: var(--ink);
+}
+.search__ph.data-v-a0ade4e2 {
+  color: var(--ink-3);
+}
+.tl__head.data-v-a0ade4e2 {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 38rpx 0 18rpx;
+}
+.tl__date.data-v-a0ade4e2 {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tl__mood.data-v-a0ade4e2 {
+  font-size: 22rpx;
+  color: var(--ink-3);
+}

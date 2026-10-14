@@ -1,0 +1,1 @@
+<view class="mascot data-v-a3c074b1" style="{{'width:' + b + ';' + ('height:' + c)}}"><view class="mascot__halo data-v-a3c074b1"></view><image class="mascot__img data-v-a3c074b1" src="{{a}}" mode="aspectFit"/></view>

@@ -1,0 +1,130 @@
+.top {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 26rpx;
+}
+.top__tip {
+	flex: 1;
+	min-width: 0;
+	margin-right: 20rpx;
+	font-size: 22rpx;
+	color: var(--ink-3);
+	line-height: 1.6;
+}
+.top__add {
+	height: 56rpx;
+	padding: 0 22rpx;
+	font-size: 25rpx;
+	flex-shrink: 0;
+}
+.top__add-icon {
+	width: 28rpx;
+	height: 28rpx;
+	margin-right: 8rpx;
+}
+
+.cats {
+	white-space: nowrap;
+	margin-top: 24rpx;
+}
+.cats__inner {
+	display: inline-flex;
+	flex-direction: row;
+	align-items: center;
+}
+.cats__chip {
+	margin-right: 16rpx;
+}
+
+.list {
+	margin-top: 24rpx;
+}
+.mem {
+	padding: 28rpx;
+	margin-top: 22rpx;
+}
+.mem__head {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+}
+.mem__tile {
+	width: 72rpx;
+	height: 72rpx;
+	border-radius: 22rpx;
+	flex-shrink: 0;
+}
+.mem__main {
+	flex: 1;
+	min-width: 0;
+	margin-left: 20rpx;
+}
+.mem__title {
+	display: block;
+	font-size: 29rpx;
+	font-weight: 600;
+	color: var(--ink);
+}
+.mem__desc {
+	display: block;
+	margin-top: 8rpx;
+	font-size: 23rpx;
+	color: var(--ink-3);
+	line-height: 1.6;
+}
+.mem__ops {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-left: 12rpx;
+	flex-shrink: 0;
+}
+.mem__op {
+	width: 44rpx;
+	height: 44rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: var(--bg-sunk);
+	margin-left: 12rpx;
+}
+.mem__op:active {
+	opacity: .6;
+}
+.mem__op-icon {
+	width: 30rpx;
+	height: 30rpx;
+}
+.mem__foot {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 20rpx;
+	padding-top: 18rpx;
+	border-top: 2rpx solid var(--line-soft);
+}
+.mem__date {
+	font-size: 22rpx;
+	color: var(--ink-3);
+	flex-shrink: 0;
+}
+.mem__tags {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.note {
+	display: flex;
+	justify-content: center;
+	padding: 40rpx 0 10rpx;
+}
+.note__t {
+	font-size: 22rpx;
+	color: #C8BFA9;
+	letter-spacing: 1rpx;
+}

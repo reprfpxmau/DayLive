@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "订阅提醒",
+  "usingComponents": {
+    "section-header": "../../../components/common/SectionHeader"
+  }
+}

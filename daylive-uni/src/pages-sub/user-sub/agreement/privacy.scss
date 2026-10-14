@@ -1,0 +1,56 @@
+.doc {
+	padding-top: 40rpx;
+}
+.doc__title {
+	display: block;
+	font-size: 40rpx;
+	font-weight: 700;
+	color: var(--ink);
+	letter-spacing: 1rpx;
+}
+.doc__date {
+	display: block;
+	margin-top: 14rpx;
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+
+.sec {
+	margin-top: 44rpx;
+}
+.sec__head {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+.sec__title {
+	font-size: 32rpx;
+	font-weight: 700;
+	color: var(--ink);
+	letter-spacing: 1rpx;
+}
+.sec__p {
+	display: block;
+	margin-top: 14rpx;
+	font-size: 27rpx;
+	color: var(--ink-2);
+	line-height: 1.9;
+}
+
+.hl {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 52rpx;
+	padding: 28rpx;
+	border-radius: var(--r-item);
+	background: var(--primary-softer);
+	border: 2rpx dashed #EFE0B4;
+}
+.hl__t {
+	flex: 1;
+	font-size: 25rpx;
+	font-weight: 600;
+	color: #A8842A;
+	line-height: 1.6;
+}

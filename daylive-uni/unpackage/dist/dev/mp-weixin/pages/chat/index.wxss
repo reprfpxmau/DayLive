@@ -1,0 +1,216 @@
+/**
+ * 这里是uni-app内置的常用样式变量
+ *
+ * uni-app 官方扩展插件及插件市场（https://ext.dcloud.net.cn）上很多三方插件均使用了这些样式变量
+ * 如果你是插件开发者，建议你使用scss预处理，并在插件代码中直接使用这些变量（无需 import 这个文件），方便用户通过搭积木的方式开发整体风格一致的App
+ *
+ */
+/**
+ * 如果你是App开发者（插件使用者），你可以通过修改这些变量来定制自己的插件主题，实现自定义主题功能
+ *
+ * 如果你的项目同样使用了scss预处理，你也可以直接在你的 scss 代码中使用如下变量，同时无需 import 这个文件
+ */
+/* 颜色变量 */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+.chat-page.data-v-5a559478 {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding-bottom: 0;
+}
+.who.data-v-5a559478 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.who__ava.data-v-5a559478 {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.who__ava-img.data-v-5a559478 {
+  width: 52rpx;
+  height: 52rpx;
+}
+.who__txt.data-v-5a559478 {
+  margin-left: 16rpx;
+}
+.who__name.data-v-5a559478 {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.who__state.data-v-5a559478 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 2rpx;
+}
+.who__dot.data-v-5a559478 {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--m-calm);
+  margin-right: 8rpx;
+}
+.who__online.data-v-5a559478 {
+  font-size: 21rpx;
+  color: var(--ink-3);
+}
+.daybar.data-v-5a559478 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8rpx 32rpx 20rpx;
+}
+.daybar__side.data-v-5a559478 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 56rpx;
+  padding: 0 22rpx;
+  border-radius: 999rpx;
+  background: #F5F0E1;
+}
+.daybar__side-t.data-v-5a559478 {
+  font-size: 23rpx;
+  color: var(--ink-3);
+}
+.daybar__reset.data-v-5a559478 {
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 8rpx;
+  opacity: 0.8;
+}
+.daybar__now.data-v-5a559478 {
+  height: 56rpx;
+  padding: 0 30rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+  display: flex;
+  align-items: center;
+  box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, 0.24);
+}
+.daybar__now-t.data-v-5a559478 {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--ink-on-primary);
+}
+.stream.data-v-5a559478 {
+  flex: 1;
+  min-height: 0;
+}
+.stream__inner.data-v-5a559478 {
+  padding: 12rpx 32rpx 20rpx;
+}
+.stream__day.data-v-5a559478 {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28rpx;
+}
+.stream__day-t.data-v-5a559478 {
+  font-size: 22rpx;
+  color: var(--ink-3);
+  background: #F4EFE1;
+  border-radius: 999rpx;
+  padding: 6rpx 20rpx;
+}
+.stream__bottom.data-v-5a559478 {
+  height: 20rpx;
+}
+.quick-reply.data-v-5a559478 {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin: -10rpx 0 24rpx 86rpx;
+}
+.quick-reply__item.data-v-5a559478 {
+  height: 60rpx;
+  padding: 0 26rpx;
+  border-radius: 999rpx;
+  background: var(--card);
+  border: 2rpx solid #EDE4CB;
+  display: flex;
+  align-items: center;
+}
+.quick-reply__item.data-v-5a559478:active {
+  background: var(--primary-soft);
+}
+.quick-reply__t.data-v-5a559478 {
+  font-size: 25rpx;
+  color: var(--ink-2);
+}
+.aigc-note.data-v-5a559478 {
+  margin-left: 86rpx;
+}
+.aigc-note__t.data-v-5a559478 {
+  font-size: 20rpx;
+  color: #BFB5A0;
+  line-height: 1.6;
+}
+
+/* 空状态引导 */
+.guide.data-v-5a559478 {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 70rpx 44rpx 0;
+}
+.guide__title.data-v-5a559478 {
+  margin-top: 32rpx;
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--ink);
+}
+.guide__desc.data-v-5a559478 {
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  color: var(--ink-3);
+}
+.guide__chips.data-v-5a559478 {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18rpx;
+  margin-top: 48rpx;
+}
+.guide__chip.data-v-5a559478 {
+  height: 68rpx;
+  padding: 0 30rpx;
+  border-radius: 999rpx;
+  background: var(--card);
+  border: 2rpx solid #EDE4CB;
+  display: flex;
+  align-items: center;
+  box-shadow: var(--shadow-soft);
+}
+.guide__chip.data-v-5a559478:active {
+  background: var(--primary-soft);
+}
+.guide__chip-t.data-v-5a559478 {
+  font-size: 26rpx;
+  color: var(--ink-2);
+}

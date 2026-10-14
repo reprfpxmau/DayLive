@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "回收站",
+  "usingComponents": {
+    "diary-card": "../../../components/diary/DiaryCard",
+    "empty-state": "../../../components/common/EmptyState"
+  }
+}

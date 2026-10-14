@@ -1,0 +1,9 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "日记",
+  "usingComponents": {
+    "nav-bar": "../../components/common/NavBar",
+    "diary-card": "../../components/diary/DiaryCard",
+    "empty-state": "../../components/common/EmptyState"
+  }
+}

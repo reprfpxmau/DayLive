@@ -1,0 +1,10 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "AI小暖",
+  "usingComponents": {
+    "nav-bar": "../../components/common/NavBar",
+    "cloud-mascot": "../../components/common/CloudMascot",
+    "chat-message": "../../components/chat/ChatMessage",
+    "chat-input": "../../components/chat/ChatInput"
+  }
+}

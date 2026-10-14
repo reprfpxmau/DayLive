@@ -1,0 +1,59 @@
+/* ==========================================================================
+   DayLive · AI 日记 —— 设计令牌（暖黄色设计系统）
+   所有页面 / 组件通过 var(--xxx) 引用这里的 CSS 变量，是全局视觉的统一来源。
+   这里同时定义 page 的基础排版（底色 / 文字色 / 字体 / 字号 / 行高）。
+   ========================================================================== */
+page {
+	/* 底色：奶油纸感 */
+	--bg: #FFFCF3;
+	--bg-sunk: #FAF4E3;
+	--card: #FFFFFF;
+	--card-warm: #FFF9E8;
+
+	/* 主色：暖阳黄 */
+	--primary: #F7CE45;
+	--primary-deep: #E0B22E;
+	--primary-soft: #FDF3CE;
+	--primary-softer: #FFFBEE;
+
+	/* 文字：暖褐墨色 */
+	--ink: #3B3428;
+	--ink-2: #6E6555;
+	--ink-3: #A79C88;
+	--ink-on-primary: #4A3D18;
+
+	/* 描边 */
+	--line: #EFE7D3;
+	--line-soft: #F6F0E1;
+
+	/* 心情色板 */
+	--m-happy: #E9B62C;
+	--m-happy-bg: #FFF4D6;
+	--m-calm: #7FBF9E;
+	--m-calm-bg: #E9F6EF;
+	--m-tired: #8FAFD1;
+	--m-tired-bg: #EAF1FA;
+	--m-anxious: #E9975B;
+	--m-anxious-bg: #FDEFE3;
+	--m-sad: #B0A2C4;
+	--m-sad-bg: #F3EFF8;
+
+	/* 阴影 */
+	--shadow: 0 6rpx 20rpx rgba(196, 163, 88, 0.10);
+	--shadow-soft: 0 4rpx 14rpx rgba(196, 163, 88, 0.07);
+	--shadow-lift: 0 12rpx 34rpx rgba(196, 163, 88, 0.18);
+
+	/* 尺寸 */
+	--r-card: 28rpx;
+	--r-item: 22rpx;
+	--r-chip: 999rpx;
+	--pad: 32rpx;
+
+	background: var(--bg);
+	color: var(--ink);
+	font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Source Han Sans SC",
+		"Microsoft YaHei", sans-serif;
+	font-size: 28rpx;
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+}

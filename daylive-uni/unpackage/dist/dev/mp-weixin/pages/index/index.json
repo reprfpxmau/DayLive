@@ -1,0 +1,10 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "AI日记",
+  "usingComponents": {
+    "nav-bar": "../../components/common/NavBar",
+    "cloud-mascot": "../../components/common/CloudMascot",
+    "section-header": "../../components/common/SectionHeader",
+    "diary-card": "../../components/diary/DiaryCard"
+  }
+}

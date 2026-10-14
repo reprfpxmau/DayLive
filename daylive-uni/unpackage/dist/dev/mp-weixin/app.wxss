@@ -1,0 +1,384 @@
+/**
+ * 这里是uni-app内置的常用样式变量
+ *
+ * uni-app 官方扩展插件及插件市场（https://ext.dcloud.net.cn）上很多三方插件均使用了这些样式变量
+ * 如果你是插件开发者，建议你使用scss预处理，并在插件代码中直接使用这些变量（无需 import 这个文件），方便用户通过搭积木的方式开发整体风格一致的App
+ *
+ */
+/**
+ * 如果你是App开发者（插件使用者），你可以通过修改这些变量来定制自己的插件主题，实现自定义主题功能
+ *
+ * 如果你的项目同样使用了scss预处理，你也可以直接在你的 scss 代码中使用如下变量，同时无需 import 这个文件
+ */
+/* 颜色变量 */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+/* ==========================================================================
+   DayLive · AI 日记 —— 暖黄色设计系统（全局样式）
+   所有页面 / 组件的颜色、圆角、阴影一律取自这里的 CSS 变量，保证视觉一致
+   ========================================================================== */
+page {
+  /* 底色：奶油纸感 */
+  --bg: #FFFCF3;
+  --bg-sunk: #FAF4E3;
+  --card: #FFFFFF;
+  --card-warm: #FFF9E8;
+  /* 主色：暖阳黄 */
+  --primary: #F7CE45;
+  --primary-deep: #E0B22E;
+  --primary-soft: #FDF3CE;
+  --primary-softer: #FFFBEE;
+  /* 文字：暖褐墨色 */
+  --ink: #3B3428;
+  --ink-2: #6E6555;
+  --ink-3: #A79C88;
+  --ink-on-primary: #4A3D18;
+  /* 描边 */
+  --line: #EFE7D3;
+  --line-soft: #F6F0E1;
+  /* 心情色板 */
+  --m-happy: #E9B62C;
+  --m-happy-bg: #FFF4D6;
+  --m-calm: #7FBF9E;
+  --m-calm-bg: #E9F6EF;
+  --m-tired: #8FAFD1;
+  --m-tired-bg: #EAF1FA;
+  --m-anxious: #E9975B;
+  --m-anxious-bg: #FDEFE3;
+  --m-sad: #B0A2C4;
+  --m-sad-bg: #F3EFF8;
+  /* 阴影 */
+  --shadow: 0 6rpx 20rpx rgba(196, 163, 88, 0.10);
+  --shadow-soft: 0 4rpx 14rpx rgba(196, 163, 88, 0.07);
+  --shadow-lift: 0 12rpx 34rpx rgba(196, 163, 88, 0.18);
+  /* 尺寸 */
+  --r-card: 28rpx;
+  --r-item: 22rpx;
+  --r-chip: 999rpx;
+  --pad: 32rpx;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+view, text, button, input, textarea, scroll-view {
+  box-sizing: border-box;
+}
+
+/* ------------------------------------------------ 布局工具类 */
+.dl-page {
+  min-height: 100vh;
+  padding-bottom: 48rpx;
+}
+.dl-tab-page {
+  padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
+}
+.dl-pad {
+  padding-left: var(--pad);
+  padding-right: var(--pad);
+}
+.dl-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.dl-between {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.dl-col {
+  display: flex;
+  flex-direction: column;
+}
+.dl-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dl-fill {
+  flex: 1;
+  min-width: 0;
+}
+.dl-gap-s {
+  gap: 12rpx;
+}
+.dl-gap-m {
+  gap: 20rpx;
+}
+
+/* ------------------------------------------------ 卡片 */
+.dl-card {
+  background: var(--card);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  border: 2rpx solid var(--line-soft);
+}
+.dl-card--warm {
+  background: linear-gradient(160deg, #FFFAE9 0%, #FFFDF7 60%);
+  border: 2rpx solid #F4E9C9;
+}
+
+/* 区块标题：暖黄小方点 + 标题 + 右侧动作 */
+.dl-sec {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin: 44rpx 0 20rpx;
+}
+.dl-sec__left {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.dl-sec__tick {
+  width: 10rpx;
+  height: 32rpx;
+  border-radius: 6rpx;
+  background: linear-gradient(180deg, #F9D95C 0%, #F0BC33 100%);
+  margin-right: 16rpx;
+}
+.dl-sec__title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 1rpx;
+}
+.dl-sec__more {
+  font-size: 24rpx;
+  color: var(--ink-3);
+}
+
+/* ------------------------------------------------ 按钮 */
+.dl-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  border-radius: var(--r-chip);
+  font-size: 30rpx;
+  font-weight: 600;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.dl-btn--primary {
+  background: linear-gradient(180deg, #FBDC6B 0%, #F7CE45 100%);
+  color: var(--ink-on-primary);
+  box-shadow: 0 8rpx 22rpx rgba(224, 178, 46, 0.28);
+}
+.dl-btn--ghost {
+  background: transparent;
+  color: var(--ink-2);
+  border: 2rpx solid #E6DCC0;
+}
+.dl-btn--disabled {
+  background: #EDE7D6;
+  color: #B7AE9A;
+}
+.dl-btn:active {
+  transform: scale(0.975);
+}
+.dl-btn--block {
+  width: 100%;
+}
+
+/* 小圆形主按钮（输入区发送键） */
+.dl-fab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #FBDC6B 0%, #F3C43A 100%);
+  box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, 0.3);
+}
+
+/* ------------------------------------------------ 标签 / 胶囊 */
+.dl-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 62rpx;
+  padding: 0 28rpx;
+  border-radius: var(--r-chip);
+  background: #F6F1E2;
+  color: var(--ink-2);
+  font-size: 26rpx;
+}
+.dl-chip--active {
+  background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+  color: var(--ink-on-primary);
+  font-weight: 600;
+  box-shadow: 0 4rpx 14rpx rgba(224, 178, 46, 0.26);
+}
+.dl-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 40rpx;
+  padding: 0 16rpx;
+  border-radius: 10rpx;
+  background: var(--primary-soft);
+  color: #A8842A;
+  font-size: 22rpx;
+}
+
+/* 图标磁贴：圆角方块 + 线性图标 */
+.dl-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 26rpx;
+  background: var(--primary-soft);
+}
+.dl-tile--plain {
+  background: #F7F3E7;
+}
+.dl-tile__img {
+  width: 44rpx;
+  height: 44rpx;
+}
+
+/* 列表项 */
+.dl-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 24rpx 0;
+}
+.dl-item__label {
+  font-size: 29rpx;
+  color: var(--ink);
+}
+.dl-item__value {
+  font-size: 26rpx;
+  color: var(--ink-3);
+}
+.dl-split {
+  height: 2rpx;
+  background: var(--line-soft);
+}
+
+/* ------------------------------------------------ 文本 */
+.t-ink {
+  color: var(--ink);
+}
+.t-2 {
+  color: var(--ink-2);
+}
+.t-3 {
+  color: var(--ink-3);
+}
+.t-primary {
+  color: var(--primary-deep);
+}
+.t-xs {
+  font-size: 22rpx;
+}
+.t-sm {
+  font-size: 24rpx;
+}
+.t-md {
+  font-size: 28rpx;
+}
+.t-lg {
+  font-size: 32rpx;
+}
+.t-xl {
+  font-size: 40rpx;
+  font-weight: 700;
+}
+.t-bold {
+  font-weight: 700;
+}
+.t-mid {
+  font-weight: 600;
+}
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.clamp2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ------------------------------------------------ 动效：入场上浮 */
+@keyframes dlRise {
+from {
+    opacity: 0;
+    transform: translateY(24rpx);
+}
+to {
+    opacity: 1;
+    transform: translateY(0);
+}
+}
+.rise {
+  animation: dlRise 0.46s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+.rise-1 {
+  animation-delay: 0.05s;
+}
+.rise-2 {
+  animation-delay: 0.12s;
+}
+.rise-3 {
+  animation-delay: 0.19s;
+}
+.rise-4 {
+  animation-delay: 0.26s;
+}
+.rise-5 {
+  animation-delay: 0.33s;
+}
+.rise-6 {
+  animation-delay: 0.4s;
+}
+
+/* 骨架屏 */
+@keyframes dlShimmer {
+0% {
+    background-position: 0 0;
+}
+100% {
+    background-position: -1200rpx 0;
+}
+}
+.dl-skel {
+  background: linear-gradient(90deg, #F4EEDF 25%, #FBF7EC 37%, #F4EEDF 63%);
+  background-size: 1200rpx 100%;
+  animation: dlShimmer 1.4s ease infinite;
+  border-radius: 12rpx;
+}
+
+/* 打字机三点 */
+@keyframes dlBlink {
+0%, 80%, 100% {
+    opacity: 0.25;
+    transform: translateY(0);
+}
+40% {
+    opacity: 1;
+    transform: translateY(-6rpx);
+}
+}page{--status-bar-height:25px;--top-window-height:0px;--window-top:0px;--window-bottom:0px;--window-left:0px;--window-right:0px;--window-magin:0px}[data-c-h="true"]{display: none !important;}

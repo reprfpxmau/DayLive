@@ -1,0 +1,138 @@
+.chips {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	margin-top: 22rpx;
+}
+.chips__item {
+	margin-right: 18rpx;
+	margin-bottom: 16rpx;
+}
+
+.area {
+	position: relative;
+	margin-top: 26rpx;
+	padding: 28rpx;
+}
+.area__input {
+	width: 100%;
+	height: 320rpx;
+	font-size: 27rpx;
+	color: var(--ink);
+	line-height: 1.7;
+}
+.area__ph {
+	color: var(--ink-3);
+}
+.area__count {
+	position: absolute;
+	right: 28rpx;
+	bottom: 20rpx;
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+
+.contact {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 22rpx;
+	padding: 28rpx;
+}
+.contact__label {
+	font-size: 28rpx;
+	color: var(--ink);
+	margin-right: 24rpx;
+	flex-shrink: 0;
+}
+.contact__input {
+	flex: 1;
+	min-width: 0;
+	font-size: 27rpx;
+	color: var(--ink);
+}
+.contact__ph {
+	color: var(--ink-3);
+}
+
+.shots {
+	display: flex;
+	flex-direction: row;
+	margin-top: 6rpx;
+}
+.shots__cell {
+	width: calc((100% - 44rpx) / 3);
+	height: 200rpx;
+	margin-right: 22rpx;
+	border-radius: 22rpx;
+	overflow: hidden;
+}
+.shots__cell:nth-child(3n) {
+	margin-right: 0;
+}
+.shots__img {
+	width: 100%;
+	height: 100%;
+}
+.shots__cell--add {
+	border: 3rpx dashed #E6DCC0;
+	background: var(--bg-sunk);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.shots__add {
+	width: 48rpx;
+	height: 48rpx;
+	opacity: .6;
+}
+
+.submit {
+	margin-top: 44rpx;
+}
+
+.cs {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 36rpx;
+	padding: 28rpx;
+}
+.cs__txt {
+	flex: 1;
+	min-width: 0;
+	margin-right: 16rpx;
+}
+.cs__title {
+	display: block;
+	font-size: 30rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+.cs__sub {
+	display: block;
+	margin-top: 8rpx;
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+.cs__btnwrap {
+	margin-top: 22rpx;
+}
+.cs__btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 62rpx;
+	padding: 0 28rpx;
+	border-radius: 999rpx;
+	background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+	color: var(--ink-on-primary);
+	font-size: 26rpx;
+	font-weight: 600;
+	line-height: 1;
+	margin: 0;
+	box-shadow: 0 4rpx 14rpx rgba(224, 178, 46, .26);
+}
+.cs__btn::after {
+	border: none;
+}

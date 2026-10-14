@@ -1,0 +1,32 @@
+.nav__fixed {
+	position: fixed;
+	left: 0;
+	right: 0;
+	top: 0;
+	z-index: 90;
+}
+.nav__bar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding-left: 32rpx;
+}
+.nav__main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.nav__main--left {
+	justify-content: flex-start;
+}
+.nav__title {
+	font-size: 34rpx;
+	font-weight: 700;
+	letter-spacing: 1rpx;
+}
+.nav__right {
+	display: flex;
+	align-items: center;
+}

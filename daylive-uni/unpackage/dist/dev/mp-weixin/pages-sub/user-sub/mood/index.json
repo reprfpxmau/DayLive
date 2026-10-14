@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "心情统计",
+  "usingComponents": {
+    "section-header": "../../../components/common/SectionHeader"
+  }
+}

@@ -1,0 +1,57 @@
+.recycle {
+	padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+}
+
+/* 顶部提示 */
+.rtip {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 30rpx;
+	margin-bottom: 30rpx;
+	padding: 22rpx 26rpx;
+	border-radius: var(--r-item);
+	background: var(--primary-softer);
+	border: 2rpx solid #F1E4BE;
+}
+.rtip__tile {
+	width: 68rpx;
+	height: 68rpx;
+	border-radius: 22rpx;
+	flex-shrink: 0;
+}
+.rtip__t {
+	flex: 1;
+	margin-left: 20rpx;
+	font-size: 25rpx;
+	color: var(--ink-2);
+	line-height: 1.6;
+}
+
+/* 单条记录 */
+.ritem {
+	margin-bottom: 30rpx;
+}
+.ritem__ops {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 28rpx;
+	margin-top: -4rpx;
+	padding: 0 6rpx;
+}
+.ritem__restore {
+	height: 64rpx;
+	padding: 0 40rpx;
+	font-size: 25rpx;
+}
+.ritem__del {
+	font-size: 25rpx;
+	color: #C86B5A;
+}
+
+/* 清空按钮 */
+.rclear {
+	margin-top: 44rpx;
+}

@@ -1,0 +1,191 @@
+.mood {
+	padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+}
+
+/* 分段控件（与日记页一致） */
+.seg {
+	display: flex;
+	flex-direction: row;
+	margin-top: 26rpx;
+	padding: 8rpx;
+	background: #F5F0E1;
+	border-radius: 999rpx;
+}
+.seg__item {
+	flex: 1;
+	height: 66rpx;
+	border-radius: 999rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: all .18s ease;
+}
+.seg__item--on {
+	background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+	box-shadow: 0 6rpx 14rpx rgba(224, 178, 46, .22);
+}
+.seg__t {
+	font-size: 27rpx;
+	color: var(--ink-3);
+}
+.seg__item--on .seg__t {
+	color: var(--ink-on-primary);
+	font-weight: 700;
+}
+.range {
+	display: block;
+	margin-top: 18rpx;
+	font-size: 23rpx;
+	color: var(--ink-3);
+	letter-spacing: .5rpx;
+}
+
+/* 折线图 */
+.chartcard {
+	padding: 30rpx 18rpx 24rpx;
+}
+.chart {
+	position: relative;
+	width: 620rpx;
+	height: 260rpx;
+	margin: 8rpx auto 0;
+}
+.chart__grid {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 0;
+	border-top: 2rpx dashed var(--line-soft);
+}
+/* 7 个等宽列，每列内绝对定位一个数据点 */
+.chart__cols {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 240rpx;
+	display: flex;
+	flex-direction: row;
+}
+.chart__col {
+	flex: 1;
+	position: relative;
+}
+.chart__seg {
+	position: absolute;
+	height: 6rpx;
+	border-radius: 999rpx;
+	background: linear-gradient(90deg, #FBDC6B 0%, #F0BC33 100%);
+	transform-origin: 0 50%;
+}
+.chart__dot {
+	position: absolute;
+	left: calc(50% - 8rpx);
+	width: 16rpx;
+	height: 16rpx;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #FDE79A 0%, #F0BC33 100%);
+	box-shadow: 0 2rpx 6rpx rgba(224, 178, 46, .35);
+}
+.chartlbl {
+	display: flex;
+	flex-direction: row;
+	width: 620rpx;
+	margin: 16rpx auto 0;
+}
+.chartlbl__t {
+	flex: 1;
+	text-align: center;
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+
+/* 环形图 */
+.donutcard {
+	padding: 34rpx 28rpx 20rpx;
+}
+.donut {
+	position: relative;
+	width: 220rpx;
+	height: 220rpx;
+	border-radius: 50%;
+	margin: 0 auto;
+}
+.donut__hole {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 148rpx;
+	height: 148rpx;
+	margin: -74rpx 0 0 -74rpx;
+	border-radius: 50%;
+	background: var(--card);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+.donut__big {
+	font-size: 34rpx;
+	font-weight: 700;
+	color: var(--ink);
+	line-height: 1.1;
+}
+.donut__small {
+	margin-top: 4rpx;
+	font-size: 20rpx;
+	color: var(--ink-3);
+}
+.legend {
+	margin-top: 24rpx;
+}
+.legend__row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	height: 56rpx;
+}
+.legend__dot {
+	width: 16rpx;
+	height: 16rpx;
+	border-radius: 50%;
+	margin-right: 14rpx;
+}
+.legend__name {
+	font-size: 26rpx;
+	color: var(--ink-2);
+}
+.legend__pct {
+	margin-left: auto;
+	font-size: 26rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+
+/* 心情小结 */
+.sum {
+	padding: 26rpx 28rpx 22rpx;
+}
+.sum__head {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+}
+.sum__tile {
+	flex-shrink: 0;
+}
+.sum__t {
+	flex: 1;
+	min-width: 0;
+	margin-left: 20rpx;
+	font-size: 27rpx;
+	line-height: 1.72;
+	color: var(--ink-2);
+}
+.sum__note {
+	display: block;
+	margin-top: 18rpx;
+	text-align: right;
+	font-size: 21rpx;
+	color: var(--ink-3);
+}

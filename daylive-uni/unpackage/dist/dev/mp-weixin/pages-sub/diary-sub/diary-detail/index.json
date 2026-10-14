@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "日记详情",
+  "usingComponents": {
+    "mood-tag": "../../../components/diary/MoodTag",
+    "event-tag": "../../../components/diary/EventTag"
+  }
+}
