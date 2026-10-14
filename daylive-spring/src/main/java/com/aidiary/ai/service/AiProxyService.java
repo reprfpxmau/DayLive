@@ -1,20 +1,31 @@
 package com.aidiary.ai.service;
 
 import com.aidiary.chat.dto.request.ChatStreamRequest;
-import reactor.core.publisher.Flux;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+/**
+ * AI 代理服务：Java → Python AI 网关
+ *
+ * <p>分层原则：
+ * <ul>
+ *   <li>Controller 只持有 SseEmitter，不碰响应式类型（Flux/Mono）</li>
+ *   <li>Flux 的 subscribe + SSE 解析 + emitter.send 全部下沉到 ServiceImpl</li>
+ * </ul>
+ */
 public interface AiProxyService {
 
-    // TODO 框架完成后调整签名 —— 改为 void chatStream(ChatStreamRequest request, SseEmitter emitter)
-    // 原因：不把 Flux 泄漏到 Controller，ServiceImpl 内部闭环完成 WebClient 调用 → Flux.subscribe() → emitter.send()
-    // 当前临时返回 Flux 仅为骨架占位，Controller 不应直接订阅
     /**
-     * 流式返回聊天结果（占位签名，最终改为 void + SseEmitter）
-     * */
-    Flux<String> chatStream(ChatStreamRequest request);
+     * 流式对话：异步订阅 Python AI 网关的 SSE 流，转推到 MVC 的 SseEmitter
+     *
+     * <p>本方法立即返回（不阻塞 Servlet 线程），实际流式推送在 WebClient 的 Reactor 线程内完成。
+     *
+     * @param request 流式对话请求
+     * @param emitter MVC SseEmitter，由 Controller 实例化后传入
+     */
+    void chatStream(ChatStreamRequest request, SseEmitter emitter);
 
     /**
-     * 非流式调用：事件提取 / 记忆提取等批量任务用
-     * */
+     * 非流式调用：事件提取 / 记忆提取等批量任务用，阻塞返回结果
+     */
     String chatComplete(ChatStreamRequest request);
 }

@@ -7,13 +7,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Flux;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.ObjectMapper;
 
 // TODO 框架完成后实现 —— AI 代理核心
 // 实现要点（避免踩坑）：
-//   1. chatStream 最终签名改为 void chatStream(req, SseEmitter emitter)
-//      —— 内部用 aiWebClient.post().uri("/internal/ai/chat/stream").bodyValue(req).retrieve().bodyToFlux(String.class)
+//   1. chatStream：用 aiWebClient.post().uri("/internal/ai/chat/stream").bodyValue(req).retrieve().bodyToFlux(String.class)
 //      —— 解析 SSE 原始行 "data: {\"content\":\"x\"}\n\n"，提取 content 字段（Jackson readTree）
 //      —— 过滤 done=true 控制消息
 //      —— .subscribe() 异步执行，不阻塞 Servlet 线程（Netty 线程池）
@@ -31,9 +30,8 @@ public class AiProxyServiceImpl implements AiProxyService {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Override
-    public Flux<String> chatStream(ChatStreamRequest request) {
+    public void chatStream(ChatStreamRequest request, SseEmitter emitter) {
         // TODO 实现见上方注释
-        return null;
     }
 
     @Override
