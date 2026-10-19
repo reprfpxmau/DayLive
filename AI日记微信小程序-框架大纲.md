@@ -1425,8 +1425,37 @@ POST /api/auth/login-by-code
     ↓
 按 openid 查询 user 表
     ├─ 不存在 → 新建用户（随机昵称 + 默认头像）
-    └─ 已存在 → 更新 last_login_at → 生成 JWT → 返回
+    └─ 已存在 → 更新 last_login_at
+    ↓
+生成 access_token + refresh_token
+    ↓
+③ refresh_token 存入刷新白名单 daylive:auth:refresh:{userId}（TTL = refresh_token 有效期 7 天）
+    ↓
+返回 access_token + refresh_token + user
 ```
+
+#### 退出登录流程
+
+> **原则**：登出必须"两手都要做"——①黑当前 access_token（作废本次会话）②删 refresh_token 白名单（禁止续期，强制重登）。只做黑 access 无法真正退出，否则下次打开会用 refresh_token 换新自动登录。
+
+```
+POST /api/auth/logout   （请求头带 Authorization: Bearer <access_token>）
+    ↓
+① 解析 access_token → 校验类型必须是 access、取 userId、算剩余有效期 ttl
+    ↓
+② 黑名单：SET daylive:auth:blacklist:<token> = 1，TTL = 剩余有效期 ttl
+    ↓
+③ 删白名单：DEL daylive:auth:refresh:<userId>
+    ↓
+返回 { code: 0 }
+```
+
+**两处特别标注**：
+
+- 第②步的 TTL 用 **access_token 剩余有效期**（不是固定 2 小时），到点自动删除，Redis 不残留。
+- 第③步是本次修正的关键，**必须与第②步同时做**（否则会无感续期）。
+
+**幂等性约定**：`logout` 收到已过期/无效的 access_token 时，按"成功"处理（幂等返回 `{ code: 0 }`）。用户主动登出，即使 token 已失效也不应报"登录态错误"，避免前端重复调用时报错。
 
 #### 手机号绑定流程
 
@@ -1930,7 +1959,7 @@ spring:
 |------|------|------|------|------|
 | 微信登录 | POST | /api/auth/login-by-code | ❌ | code 换 token，返回 access_token + refresh_token |
 | 刷新 Token | POST | /api/auth/refresh | ❌ | refresh_token 换新 access_token |
-| 退出登录 | POST | /api/auth/logout | ✅ | access_token 加入黑名单 |
+| 退出登录 | POST | /api/auth/logout | ✅ | ①access_token 加入黑名单（作废本次会话）②删除 refresh_token 白名单（禁止续期，强制重登） |
 
 ### 6.2 对话模块（当天时间线）
 
@@ -2568,8 +2597,18 @@ utils/stream.js 核心逻辑（帧格式见 6.2）：
 
 - access_token：2h 有效期
 - refresh_token：7d 有效期
-- 黑名单机制：退出登录时把 **access_token** 加入黑名单（refresh_token 保留，用户可无感换新）
+- **双 token 鉴权（黑名单 + 白名单）**：
+  - **业务访问面**：access_token 每个请求都带，服务端校验 = 验签 + 看 `exp` + 查黑名单（`daylive:auth:blacklist:<token>` 在否）。被登出 → 黑名单位，接口拒绝。
+  - **换新面**：refresh_token 只在 `/api/auth/refresh` 使用，走**白名单**校验（`daylive:auth:refresh:<userId>` 里存的 refresh 是否匹配）。
+  - **退出登录**：同时**黑当前 access + 删 refresh 白名单**；删白名单后 refresh 无法换新，用户只能重新登录。
 - 越权校验：所有业务接口必须校验数据归属 user_id
+
+**Redis Key 对照表（会话 / Token 相关）**
+
+| Key | 用途 | TTL |
+|-----|------|-----|
+| `daylive:auth:blacklist:<token>` | 被登出的 access_token 作废标记 | 该 token **剩余有效期**（到点自动删除，Redis 不残留） |
+| `daylive:auth:refresh:<userId>` | 有效 refresh_token 白名单 | refresh_token 有效期（7 天） |
 
 ---
 
@@ -3331,10 +3370,19 @@ services:
 
 ---
 
-> **文档版本**：v2.5
-> **最后更新**：2026-10-12
+> **文档版本**：v2.6
+> **最后更新**：2026-10-19
 
 ### 变更记录
+
+**v2.6（登录 / 登出 / Token 会话管理收口）**
+
+- **双 token 鉴权（黑名单 + 白名单）**：8.1 JWT 安全段改写为"业务访问面走黑名单（验签 + exp + `blacklist:<token>`）+ 换新面走白名单（`refresh:<userId>` 匹配）"双机制，纠正原"refresh 保留可无感换新"与退出登录语义相矛盾的表述
+- **退出登录语义补全（接口 + 流程）**：6.1 接口表 logout 说明改为"①黑 access_token ②删 refresh 白名单"；5.3 新增「退出登录流程」小节（解析取 ttl → 黑名单 SET 剩余有效期 TTL → 删白名单 DEL → 返回，**两步必须同时做**）+ 幂等性约定（失效 token 按成功处理，不报登录态错误）
+- **登录流程补白名单落库**：5.3 登录流程新增"③ refresh_token 存入 `auth:refresh:{userId}`（TTL=7 天）"步骤
+- **Redis Key 对照表**：8.1 新增会话 / Token 相关 key 表（`auth:blacklist:<token>` TTL=剩余有效期、`auth:refresh:<userId>` TTL=7 天）
+- **退出登录机制说明**：修正为"删白名单后 refresh 无法换新，用户只能重新登录"（此前只有黑 access，无法真正退出）
+- **（承接上一轮）删除账号注销冷静期功能**：不再提供注销接口，前端注销入口仅引导意见反馈/客服线下处理；移除 40005 / canRestore / restore_deadline / 注销态识别链路
 
 **v2.5（⚠️ 架构重大变更：单体 → Java + Python 双服务）**
 

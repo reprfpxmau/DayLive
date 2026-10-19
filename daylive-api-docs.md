@@ -1,7 +1,7 @@
 # DayLive AI 日记微信小程序 — 接口文档
 
-> **文档版本**：v1.0（对应框架大纲 v2.5）
-> **更新日期**：2026-10-13
+> **文档版本**：v1.0（对应框架大纲 v2.6）
+> **更新日期**：2026-10-19
 > **基础路径**：`https://api.yourdomain.com`
 
 ---
@@ -87,9 +87,9 @@
 
 | 名称 | 类型 | 是否必填 | 说明 |
 |------|------|---------|------|
-| access_token | string | 成功时必填 | 2h 有效期 |
-| refresh_token | string | 成功时必填 | 7d 有效期 |
-| expires_in | integer | 成功时必填 | access_token 剩余秒数 |
+| token | string | 成功时必填 | 2h 有效期 |
+| refreshToken | string | 成功时必填 | 7d 有效期；服务端同时写入刷新白名单 `auth:refresh:{userId}` |
+| expiresIn | integer | 成功时必填 | access_token 剩余秒数 |
 | user | object | 成功时必填 | 用户基础信息（见 UserInfo 简化版） |
 
 ---
@@ -101,20 +101,20 @@
 | **Path** | `/api/auth/refresh` |
 | **Method** | POST |
 | **是否需登录** | ❌ |
-| **接口描述** | 用 refresh_token 换新 access_token |
+| **接口描述** | 用 refresh_token 换新 access_token（白名单校验：比对 `auth:refresh:{userId}` 中存的 refresh 是否匹配） |
 
 **请求参数（Body - JSON）**
 
 | 参数名 | 类型 | 是否必传 | 说明 |
 |--------|------|---------|------|
-| refresh_token | string | 是 | 刷新令牌 |
+| refreshToken | string | 是 | 刷新令牌 |
 
 **返回数据**
 
 | 名称 | 类型 | 是否必填 | 说明 |
 |------|------|---------|------|
-| access_token | string | 是 | 新的 access_token |
-| expires_in | integer | 是 | 剩余秒数 |
+| token | string | 是 | 新的 access_token |
+| expiresIn | integer | 是 | 剩余秒数 |
 
 ---
 
@@ -125,9 +125,14 @@
 | **Path** | `/api/auth/logout` |
 | **Method** | POST |
 | **是否需登录** | ✅ |
-| **接口描述** | access_token 加入黑名单 |
+| **接口描述** | ①access_token 加入黑名单（TTL=剩余有效期，作废本次会话）②删除 refresh_token 白名单（禁止续期）。**幂等**：token 已失效/过期也返回成功，不报登录态错误 |
 
 **返回数据**：`{ "ok": true }`
+
+> **鉴权说明（双 token）**：
+> - **业务访问面**：每个请求带 `Authorization: Bearer <access_token>`，服务端校验 = 验签 + 看 `exp` + 查黑名单（`auth:blacklist:<token>` 在否）。被登出 → 黑名单位，接口拒绝。
+> - **换新面**：refresh_token 仅在 `/api/auth/refresh` 使用，走白名单校验（`auth:refresh:<userId>` 匹配）。
+> - 登出同时黑当前 access + 删 refresh 白名单，删白名单后 refresh 无法换新，用户只能重新登录。
 
 ---
 

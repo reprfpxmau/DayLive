@@ -101,6 +101,7 @@ public class AuthServiceImpl implements AuthService {
         String refreshToken = jwtTokenUtils.generateRefreshToken(user.getId());
 
         String refreshKey = RedisKeyConstants.formatKey(
+                // 格式化key并加入白名单
                 RedisKeyConstants.AUTH_REFRESH_TOKEN,user.getId());
         redisTemplate.opsForValue().set(
                         refreshKey, //key
