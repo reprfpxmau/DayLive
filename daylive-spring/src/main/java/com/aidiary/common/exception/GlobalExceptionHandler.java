@@ -2,6 +2,8 @@ package com.aidiary.common.exception;
 
 import com.aidiary.common.result.Result;
 import com.aidiary.common.result.ResultCode;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -33,7 +35,7 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /** 业务异常：错误码与提示信息来自异常本身；data 非空时附带（如 40005 注销态返回 canRestore / restore_deadline） */
+    /** 业务异常：错误码与提示信息来自异常本身；data 非空时附带 */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Result<Object>> handleBusiness(BusinessException ex) {
         log.warn("业务异常 code={} message={}", ex.getCode(), ex.getMessage());
@@ -82,6 +84,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> handleUnsupportedMedia(HttpMediaTypeNotSupportedException ex) {
         log.warn("不支持的媒体类型: {}", ex.getMessage());
         return ResponseEntity.ok(Result.fail(ResultCode.PARAM_ERROR, "不支持的请求类型"));
+    }
+
+    /** JWT 已过期（refresh/access 超时），返回 40002 提示刷新 */
+    @ExceptionHandler(ExpiredJwtException.class)
+    public ResponseEntity<Result<Void>> handleExpiredJwt(ExpiredJwtException ex) {
+        log.warn("JWT 已过期: {}", ex.getMessage());
+        return ResponseEntity.ok(Result.fail(ResultCode.TOKEN_EXPIRED));
+    }
+
+    /** JWT 无效：签名不符 / 格式错误 / 其他 JwtException（不含过期，过期已被上面分支接走） */
+    @ExceptionHandler(JwtException.class)
+    public ResponseEntity<Result<Void>> handleJwt(JwtException ex) {
+        log.warn("JWT 无效: {}", ex.getMessage());
+        return ResponseEntity.ok(Result.fail(ResultCode.UNAUTHORIZED, "Token 无效"));
     }
 
     /** 兜底：未预期异常，不打原始堆栈给前端 */

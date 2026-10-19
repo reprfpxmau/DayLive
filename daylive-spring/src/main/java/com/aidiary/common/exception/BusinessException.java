@@ -10,7 +10,6 @@ import lombok.Getter;
  * <pre>
  *     throw BusinessException.of(ResultCode.MESSAGE_NOT_FOUND);
  *     throw BusinessException.of(ResultCode.DIARY_NOT_FOUND, "日记不存在或已删除");
- *     throw BusinessException.of(ResultCode.ACCOUNT_DELETED, "账号已注销", restoreVO);
  * </pre>
  */
 @Getter
@@ -19,7 +18,7 @@ public class BusinessException extends RuntimeException {
     /** 业务错误码，对应 ResultCode */
     private final int code;
 
-    /** 附加数据，可空；用于 40005 注销态等需要附带 canRestore/restore_deadline 的场景 */
+    /** 附加数据，可空；用于需要附带业务上下文数据的场景 */
     private final transient Object data;
 
     public BusinessException(ResultCode resultCode) {

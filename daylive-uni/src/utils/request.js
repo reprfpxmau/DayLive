@@ -3,7 +3,7 @@
  * - 统一 baseURL（.env 的 VITE_API_BASE_URL）
  * - 注入 Authorization: Bearer <token> 与 X-Client-Version（大纲 6 通用约定）
  * - 按 { code, message, data } 拆包，code !== 0 抛 ApiError
- * - 40001/40002 自动刷新 Token 并重放一次；40005/40006 广播业务事件
+ * - 40001/40002 自动刷新 Token 并重放一次；40006 广播业务事件
  */
 
 import { getToken, getRefreshToken, setTokens, invalidate } from './auth'
@@ -95,7 +95,6 @@ export function request(options) {
 				})
 			}
 			// 业务事件广播：由页面/平台层决定后续动作
-			if (body.code === 40005) uni.$emit('auth:account-cancelled', body.data)
 			if (body.code === 40006) uni.$emit('app:force-update', body.data)
 
 			throw new ApiError(body.code, body.message, body.data)

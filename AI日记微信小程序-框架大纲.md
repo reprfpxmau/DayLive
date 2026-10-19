@@ -144,7 +144,6 @@
 > | 规则 | Python 侧实现 | 来源 |
 > |------|--------------|------|
 > | 召回时排除软删除记忆 | `WHERE user_memory.deleted = 0`（从 Redis 缓存的有效 ID 集合过滤，Python 不查 MySQL，由 Java 定期刷新 Redis 集合 `user:valid_memories:{userId}`） | 4.6 向量一致性三联动 |
-> | 召回时排除注销冷静期用户 | 同上，注销冷静期用户的有效记忆 ID 集合不刷新 | 4.6 对账口径 |
 > | 向量删除后置 embedding_status=0 | Python 不碰 MySQL，通过 `ai.result.callback` 投递 `{task_type:"embedding_delete", memory_id, callback_action:"mark_stale"}` 让 Java 更新 | 4.6 三联动 |
 > | exclude_from_diary 时过滤该 turn | Java 传 `diary.generate.trigger` 时 payload 里直接带 `exclude_from_diary=true 的 turn_id 列表`，Python 侧组装 Prompt 时跳过这些 turn | 5.1 语义泄漏修复 |
 
@@ -158,7 +157,7 @@
 | 2 | 日记三重触发源（删/排除/生成后新消息）| 4.4 / 5.1 | **Java 保留** | 状态机是业务逻辑，Python 只负责"给定这批消息+记忆 → 生成内容" |
 | 3 | 恢复条件三重判断 SQL | 5.1 | **Java 保留** | 业务查询，Python 不碰 |
 | 4 | 向量一致性三联动（写/删/对账）| 4.6 | **Java+Python 协作**：Java 发 trigger + 管理状态机；Python 执行向量读写 + callback 回执 | Python 不碰 MySQL 的 embedding_status，由 callback 让 Java 更新 |
-| 5 | 向量召回必须排除 deleted>0 + 注销冷静期 | 4.6 / 7.2 | **Python 重写** | Python 是召回执行者，必须在 LangChain retriever 里加过滤；Java 提供有效 ID Redis 集合作为辅助 |
+| 5 | 向量召回必须排除 deleted>0（软删除记忆） | 4.6 / 7.2 | **Python 重写** | Python 是召回执行者，必须在 LangChain retriever 里加过滤；Java 提供有效 ID Redis 集合作为辅助 |
 | 6 | exclude_from_diary 同步软删 diary_event + 重生成过滤 | 5.1 | **Java+Python 协作**：Java 级联删 diary_event；Python 侧按 exclude_from_diary turn_id 过滤 | Java 传 trigger payload 时带 exclude turn_id 列表，Python 跳过这些 |
 | 7 | include-in-diary 补 recalc_status + diary_event 恢复 | 5.1 | **Java 保留** | 业务逻辑 |
 | 8 | msgSecCheck fail-close | 5.1 / 审核场景表 | **Java 保留** | 内容安全是业务前置，Python 不碰 |
@@ -166,7 +165,7 @@
 | 10 | admin_audit_log 表 + 补偿重写 async_retry_task | 4.15 / 5.8 | **Java 保留** | 管理后台 + 审计 + 任务状态机都是 Java 侧 |
 | 11 | event_date 不可空 + 回填 belong_date | 4.5 / 7.1 | **Java 保留** | diary_event 由 Java 侧事件提取结果落库，Python 返回 event_time 后 Java 计算 event_date |
 | 12 | chat_message.updated_at | 4.3 | **Java 保留** | ASR 回写/审核流转都是 Java 操作 |
-| 13 | 注销双 Token 拉黑 + 撤销注销链路 | 5.3 / 6.1 | **Java 保留** | 鉴权/会话管理 |
+| 13 | 退出登录 Token 拉黑 | 6.1 | **Java 保留** | 鉴权/会话管理 |
 | 14 | 订阅推送额度 + 唯一键 | 6.1 / 5.8 | **Java 保留** | 业务逻辑 |
 | 15 | 日记重试覆盖规则（撞键判序）| 4.4 | **Java 保留** | 业务幂等 |
 | 16 | SSE Java 转发 + 取消链路 | 6.2 / 8.2 | **Java 重写** | 新增 WebClient 转发层 + cancel 内部接口 |
@@ -311,7 +310,7 @@ ai-diary-miniprogram/
 | 首页 | `/pages/index/index` | 主包 | ✅ | 今日概览、连续打卡、快捷入口、提醒设置 |
 | 对话页 | `/pages/chat/index` | 主包 | ✅ | 当天时间线、流式消息、语音/图片、长按删除/不进日记、AIGC 标识 |
 | 日记列表 | `/pages/diary/index` | 主包 | ✅ | 时间轴/日历切换、搜索筛选 |
-| 我的 | `/pages/profile/index` | 主包 | ✅ | 用户信息、统计、设置入口、注销、数据导出入口 |
+| 我的 | `/pages/profile/index` | 主包 | ✅ | 用户信息、统计、设置入口、数据导出入口 |
 | 登录页 | `/pages/login/index` | 主包 | - | 微信授权登录、隐私协议确认、头像昵称设置 |
 | 新手引导 | `/pages/guide/index` | 主包 | - | 首次使用功能引导 |
 | 日记详情 | `/pages-sub/diary-sub/diary-detail/index` | diary-sub | - | 完整内容、事件标签、原始对话、分享 |
@@ -770,7 +769,7 @@ daylive-python-ai/
 > **Python 侧关键设计决策**（v2.5 冻结）：
 > 1. **不连业务库（MySQL）**：所有业务数据（messages、valid_memory_ids、exclude_turn_ids）由 Java 侧组装成 payload 传过来，Python 不反向查库
 > 2. **连 Redis（只读）**：Python 侧只读 Java 侧刷新的 `user:valid_memories:{userId}` 集合（软删除过滤），不写 Redis
-> 3. **连 DashVector（读写）**：Python 是向量库唯一操作者（LangChain 集成），但安全过滤规则（deleted=0、注销冷静期）必须在 Python 侧 retriever 里完整实现
+> 3. **连 DashVector（读写）**：Python 是向量库唯一操作者（LangChain 集成），但安全过滤规则（deleted=0）必须在 Python 侧 retriever 里完整实现
 > 4. **回调不直接写库**：所有 AI 结果经 `ai.result.callback` topic 回传 Java，由 Java 校验后落库
 > 5. **取消走 HTTP POST**：Python 侧维护 `Map[turnId, asyncio.Task]`，收到 `/internal/ai/cancel` 后 cancel task（任务完成时从 map 移除）
 
@@ -782,8 +781,8 @@ daylive-python-ai/
 >
 > **软删除约定（单列方案）**：`deleted BIGINT NOT NULL DEFAULT 0` —— **0 表示未删除；大于 0 时，其值就是删除时间戳（Unix 秒）**。
 > - 过滤：有效数据 `deleted = 0`，已删除数据 `deleted > 0`
-> - **唯一索引一律写成 `(..., deleted)`**：有效行全部为 0，唯一约束照常生效；已删除行按时间戳区分，因此「删除 → 恢复 → 再删除」「注销 → 重新注册 → 再注销」都不会撞唯一键（`TINYINT 0/1` 方案做不到这一点，第二次删除就会直接报唯一键冲突）
-> - 删除时间不需要额外字段，直接用 `deleted` 的值（30 天冷静期、回收站超期清理都以它为准）
+> - **唯一索引一律写成 `(..., deleted)`**：有效行全部为 0，唯一约束照常生效；已删除行按时间戳区分，因此「删除 → 恢复 → 再删除」不会撞唯一键（`TINYINT 0/1` 方案做不到这一点，第二次删除就会直接报唯一键冲突）
+> - 删除时间不需要额外字段，直接用 `deleted` 的值（回收站超期清理以它为准）
 > - 恢复：把 `deleted` 重置为 0；若此时已存在有效行（例如同一天已有日记），返回业务错误而不是静默覆盖
 > - **豁免**：`daily_summary`、`ai_call_log`、`subscribe_record`、`subscribe_push_log`、`async_retry_task`、`export_task`、`content_audit_task`、`admin_audit_log` 等汇总/日志/队列表不做软删除（其中 `admin_audit_log` 合规要求不物理删除，6 个月后冷归档）
 > - 备选方案：若团队不接受"时间戳存在 deleted 列"，可改为 `deleted TINYINT` + `deleted_at DATETIME` + 生成列（`IF(deleted = 0, 1, NULL)`）建唯一索引，效果等价
@@ -815,8 +814,6 @@ daylive-python-ai/
 | deleted | BIGINT | uk_openid / uk_phone | 软删除 0未删 / >0 为删除时间戳（秒） |
 
 > **加密策略说明**：openid 本身为微信侧匿名标识，不视为 PII，明文存储用于高效查询。手机号属于 PII，**密文存储 + 哈希索引**：用 SHA-256(phone) 做唯一索引实现去重，查询时先算 hash 定位行再解密密文。
->
-> **注销与重新注册**：注销只是把 `deleted` 写成时间戳（>0）。同一 openid 再次登录时会命中 `uk_openid` 的已删除行 —— **不会静默复活**（防止用户以为注销已生效、实际还在被默默取消），而是返回 `40005 账号已注销` + `canRestore=true` + `restore_deadline`，引导用户显式调「撤销注销」链路（走 `POST /account/cancel-request { code }` 二次确认）。超过 30 天冷静期后，该行已被物理清理（见 5.3「物理清除与向量一致性」+ 5.8 数据清理任务②），重新 `login-by-code` 视为新用户，正常新建。
 >
 > **提醒扫描**：`idx_remind (remind_enabled, remind_time)` 供每分钟的提醒任务使用。跨时区比较必须先按 `timezone` 折算成 UTC 时刻再比，不能直接比 `HH:mm` 字符串（否则 UTC+8 用户的 21:00 和 UTC+0 用户的 13:00 会被当成不同时刻漏推或错推）。
 
@@ -967,7 +964,7 @@ daylive-python-ai/
 > **向量一致性**（三联动缺一不可）：
 > 1. **写入**：记忆写入 MySQL 后异步写 DashVector，`embedding_status` 记录进度
 > 2. **删除**：用户删除记忆/删除消息触发级联删除时，**必须同时做三件事**：① MySQL 置 `deleted > 0` ② 删除 DashVector 中同 ID 向量 ③ 把 `embedding_status` 置回 **0**（待重建）—— 只做前两步会导致"向量已删但 status=1"，重建任务挑 `embedding_status != 1` 永远补不上，该条记忆从此召回永久降级
-> 3. **对账**：向量对账任务（见 5.8）定期比对 MySQL 与向量库的 ID 差集并修复。**有效集合口径**：MySQL 侧只算 `deleted = 0` 且用户未处于注销冷静期（排除 user 表 `deleted > 0`）的记忆 —— 这样软删除记忆的向量不会被对账"复活"，注销冷静期内的记忆向量也不会被对账误删
+> 3. **对账**：向量对账任务（见 5.8）定期比对 MySQL 与向量库的 ID 差集并修复。**有效集合口径**：MySQL 侧只算 `deleted = 0` 的记忆 —— 这样软删除记忆的向量不会被对账"复活"
 
 ### 4.7 每日摘要表 `daily_summary`
 
@@ -1428,18 +1425,7 @@ POST /api/auth/login-by-code
     ↓
 按 openid 查询 user 表
     ├─ 不存在 → 新建用户（随机昵称 + 默认头像）
-    ├─ 已存在且 deleted=0 → 更新 last_login_at → 生成 JWT → 返回
-    └─ 已存在且 deleted>0 且在 30 天冷静期内 →
-           返回 40005 + canRestore=true + restore_deadline
-           （**不发 Token**，让用户二次确认是否撤销注销）
-               ↓
-           前端弹窗「确认恢复账号？剩余冷静期至 YYYY-MM-DD」
-               ↓
-           用户确认 → POST /api/auth/account/cancel-request { code }
-               ↓
-           后端：恢复 deleted=0 + 清理黑名单旧 Token
-               ↓
-           签发新 Token → 自动进入首页
+    └─ 已存在 → 更新 last_login_at → 生成 JWT → 返回
 ```
 
 #### 手机号绑定流程
@@ -1480,37 +1466,9 @@ POST /api/user/phone { code }
 保存到 user 表
 ```
 
-#### 账号注销流程
+#### 账号注销
 
-```
-我的 → 设置 → 账号注销
-    ↓
-二次确认弹窗（提示数据将被清除且不可恢复，含冷静期提示）
-    ↓
-用户输入确认（可选：再次验证身份）
-    ↓
-DELETE /api/auth/account
-    ↓
-后端：
-  1. 软删除用户（deleted = 当前时间戳，秒）
-  2. 软删除其所有业务数据（日记/消息/记忆/时间线等，deleted = 当前时间戳）
-  3. 清理 Redis 缓存（Token/上下文/限流计数等）
-  4. 加入 JWT 黑名单（**access_token + refresh_token 同时拉黑**，全部设备立断，无任何可续的恢复路径）
-    ↓
-前端：清除本地 storage → 跳登录页
-```
-
-> **合规提示**：注销后 30 天冷静期内用户可撤回注销。完整的注销→撤销链路见 6.1 接口表与下方「物理清除与向量一致性」。撤销注销**唯一链路**（注销态必须用 code 重新验证身份）：
-> - 用户点「撤销注销」→ 重新走 `login-by-code` → 后端识别到 openid 行 `deleted>0` 且在冷静期内 → 返回 `40005` + `data.canRestore=true` + `data.restore_deadline` → 前端弹窗二次确认 → 调 `POST /account/cancel-request { code }` → 后端恢复 deleted + 签发新 Token → 自动进入首页
-> - 注销时 **access_token 与 refresh_token 同时加入黑名单**，不存在"另一设备还能直接恢复"的路径（从安全与合规角度，注销即视为全链路切断，7 天反悔窗口用 code 重新验证）
-> - 30 天后超冷静期 → 该 openid 行已被物理清除 → 重新 `login-by-code` 视为新用户，正常新建
->
-> **物理清除与向量一致性**：冷静期结束后的物理清除**必须同步清理所有关联数据**，否则隐私删除权不完整：
-> - MySQL：`user` / `chat_session` / `chat_message` / `diary` / `diary_event` / `user_memory` / `daily_summary` 等业务表按 `user_id` 物理删除；`ai_call_log`、订阅/推送日志按 user_id 归档后清理
-> - OSS：遍历该用户全部 `objectKey`（来自 `chat_message.media_url`、diary 相关、导出产物）逐条删除，孤儿文件由清理任务兜底
-> - **DashVector（关键）**：按该用户的 partition 批量删除（或遍历 `embedding_id IN (SELECT id FROM user_memory WHERE user_id=?)` 删除），**必须**在 MySQL 删除之后、对账任务运行之前完成，否则对账会把向量残留当成"MySQL 有但向量无"的反方向，或反过来
-> - Redis：清除该用户全部 key（`user:ctx:*` / `chat:lock:*` / `rate_limit:*` / `token:*` / `recall_cache:*` 等），可用 `SCAN user:{userId}*` 批量 `DEL`
-> - Kafka：该用户后续不会再有消息，分区内存量消息保留到自然过期（7 天）即可，不需要主动清
+> **本项目不提供在线注销接口**（无 DELETE /api/auth/account）。微信小程序审核要求提供账号注销入口，当前实现为「我的 → 设置 → 注销账号」入口引导至**意见反馈 / 客服线下处理**（提交数据删除申请），由运营在后台按合规流程处理，不涉及软删除、冷静期与撤销链路。
 
 ### 5.4 内容安全审核模块
 
@@ -1613,7 +1571,6 @@ mediaCheckAsync 是异步的 → 结果通过微信服务器推送到我方回�
 | 时机 | 动作 |
 |------|------|
 | 消息/日记被用户删除 | 对应 objectKey 加入删除队列（`async_retry_task`，`task_type=media_cleanup`），失败重试；**先删 DB 引用再删文件**，避免出现"库里没有、文件还在"的残留 |
-| 用户注销超冷静期 | 批量清理该用户全部 objectKey |
 | 上传后未绑定业务 | 24 小时内未出现在任何消息/日记中 → 判定为孤儿文件，由清理任务删除（防止用户反复上传占满空间） |
 | 审核驳回的媒体 | 立即删除文件，只保留工单记录（`content_audit_task`，不含原文） |
 | 导出/分享产物 | 按 `export_task.expire_at` 到期删除 |
@@ -1744,7 +1701,7 @@ JSON 解析 + Schema 校验（字段类型/必填/枚举）
 | 向量对账任务 | 每天 05:00 | **⚠️ v2.5 Java 侧**：Java 读 MySQL 有效集合 + 给 Python 发「有效 ID 白名单」→ Python 对比 DashVector 差集 → callback 回传差集 → Java 落 `embedding_status` 或投递 embedding trigger；**Python 不直接查 MySQL**，白名单由 Java 刷新到 Redis `user:valid_memories:{userId}`，Python 从 Redis 读 | 全局锁 |
 | 提醒推送任务 | 每分钟 | 扫描当前分钟需推送的用户（**Java 侧，不经过 AI 服务**） | 按用户分片（多实例并行） |
 | 异步任务重试 | 每分钟 | 扫描 async_retry_task：`status=0` 且到重试时间、以及 `status=1` 但 `lock_until` 已过期（实例宕机回收）。**⚠️ v2.5 新增**：对 `task_type IN (ai_*, audit_log_compensate)` 的任务，重试时重新投递对应 Kafka trigger topic（Python 会重新执行并 callback） | 全局锁 |
-| 数据清理任务 | 每天 02:00 | ① 清理 30 天前软删除数据（`deleted > 0 AND deleted < UNIX_TIMESTAMP(NOW() - INTERVAL 30 DAY)`）；② 注销超冷静期的用户物理清除（按 user_id 删 MySQL 全表关联行 + OSS objectKey + **DashVector partition**，Python 侧 callback 执行删除）；③ 过期 Token 黑名单；④ 过期导出文件与 OSS 文件（`export_task.expire_at` 到期）；⑤ **24 小时内未绑定业务的孤儿媒体文件**；⑥ `admin_audit_log` 超过 6 个月的记录归档到冷存储（OSS / 归档库），**不物理删除**（合规留存 ≥6 个月要求） | 全局锁 |
+| 数据清理任务 | 每天 02:00 | ① 清理 30 天前软删除数据（`deleted > 0 AND deleted < UNIX_TIMESTAMP(NOW() - INTERVAL 30 DAY)`）；② 过期 Token 黑名单；③ 过期导出文件与 OSS 文件（`export_task.expire_at` 到期）；④ **24 小时内未绑定业务的孤儿媒体文件**；⑤ `admin_audit_log` 超过 6 个月的记录归档到冷存储（OSS / 归档库），**不物理删除**（合规留存 ≥6 个月要求） | 全局锁 |
 | 媒体清理队列 | 每分钟 | 消费 `async_retry_task(task_type=media_cleanup)`：删除被移除内容的 OSS 文件，失败重试 | 全局锁 |
 | AI 成本统计 | 每天 01:00 | 统计昨日 AI 调用费用报表（**Java 侧，从 ai_call_log 读**，ai_call_log 由 Java AiCallbackConsumer 在 callback 时写入） | 全局锁 |
 | 审核补扫任务 | 每小时 | 扫描**所有** `chat_message.audit_status = 1 审核中` 的消息（不限于某一类）：① 用户语音 ASR 后因 msgSecCheck 不可用而滞留的 ② AI 输出异步复审滞留的 ③ **图片 mediaCheckAsync 回调丢失/接口不可用而滞留的**。按类型分派：文本类调 msgSecCheck 重新审核，图片类重新提交 mediaCheckAsync（重新签发签名 URL），成功则更新 audit_status，仍失败则进入 async_retry_task(task_type=audit_rescan) 待下轮重试 | 全局锁（每小时只跑一次） |
@@ -1942,7 +1899,6 @@ spring:
 | 40002 | Token 已过期 | access_token 过期，需刷新 |
 | 40003 | 无权限 / 越权 | 访问不属于自己的数据 |
 | 40004 | 账号被禁用 | 用户状态异常 |
-| 40005 | 账号已注销 | 冷静期内可恢复 |
 | 40006 | 客户端版本过低 | 低于最低支持版本，需强制更新小程序 |
 | 40010 | 内容违规 | msgSecCheck 审核不通过 |
 | 40011 | 昵称违规 | 昵称含敏感词 |
@@ -1972,21 +1928,9 @@ spring:
 
 | 接口 | 方法 | 路径 | 登录 | 说明 |
 |------|------|------|------|------|
-| 微信登录 | POST | /api/auth/login-by-code | ❌ | code 换 token；命中 `deleted>0`（注销冷静期内）时返回 `40005` + `data.canRestore=true` + `data.restore_deadline=YYYY-MM-DD`，**不发 Token**，引导调撤销注销接口 |
-| 撤销注销（注销态验证） | POST | /api/auth/account/cancel-request | ❌ | 凭 `code` + 用户二次确认标记（前端弹窗"确认恢复账号？"）调用，后端校验 code 对应 openid 确实处于注销冷静期内 → **恢复 deleted=0 并直接签发 Token**（无需额外登录），同时清理注销时加入黑名单的 Token |
-| 撤销注销（已登录态取消） | POST | /api/auth/account/cancel | ✅ | 已登录（另一个设备重新登录或手动撤销）时的直接恢复路径，deleted 重置为 0 |
+| 微信登录 | POST | /api/auth/login-by-code | ❌ | code 换 token，返回 access_token + refresh_token |
 | 刷新 Token | POST | /api/auth/refresh | ❌ | refresh_token 换新 access_token |
-| 退出登录 | POST | /api/auth/logout | ✅ | Token 加入黑名单（access_token 与 refresh_token 同时入黑名单） |
-| 账号注销申请 | DELETE | /api/auth/account | ✅ | 软删除账号（30 天冷静期） |
-
-> **撤销注销的唯一链路（注销态必须用 code 重新验证身份）**：注销时双 Token（access_token + refresh_token）**同时加入黑名单**（见 5.3 注销流程步骤 4），不存在"另一设备还能直接恢复"的路径。撤销注销统一走：
-> 1. 用户点「撤销注销」→ 后端 `login-by-code` 返回 `40005 + canRestore=true + restore_deadline`（**不发 Token**）
-> 2. 前端弹窗让用户二次确认（"确认恢复账号？剩余冷静期至 YYYY-MM-DD"）
-> 3. 用户确认 → 调 `POST /account/cancel-request { code }`
-> 4. 后端校验 code 对应 openid 确实处于注销冷静期内 → 恢复 `deleted=0` + 清理黑名单中该用户旧 Token
-> 5. 签发新 Token → 前端拿到 Token 自动进入首页
->
-> 已登录态下**不会再出现**需要调 `POST /account/cancel` 单独恢复的场景（注销已将全部 Token 拉黑，想恢复必须走上面的 code 验证链路）。
+| 退出登录 | POST | /api/auth/logout | ✅ | access_token 加入黑名单 |
 
 ### 6.2 对话模块（当天时间线）
 
@@ -2349,7 +2293,7 @@ Java 收到 Python cancel 200 → 关闭 SSE 连接 + 发 done(cancelled) 帧
 ① 向量召回（DashVector）：把当前消息用 text-embedding-v3 向量化，
    在「该用户的记忆集合」内检索 Top 20（按余弦相似度）
    —— 集合按 user_id 分区（partition），天然隔离，避免跨用户召回
-   —— **候选集必须限定 `user_memory.deleted = 0` 且 `user.deleted = 0`**（排除软删除记忆与注销冷静期用户），向量召回时通过过滤条件只匹配"有效行"；关键词召回同样加 `WHERE user_memory.deleted = 0 AND user.deleted = 0`
+   —— **候选集必须限定 `user_memory.deleted = 0`**（排除软删除记忆），向量召回时通过过滤条件只匹配"有效行"；关键词召回同样加 `WHERE user_memory.deleted = 0`
     ↓
 ② 关键词召回（MySQL）：从消息中抽关键词（人名/地名/事件词），
    LIKE 或全文索引匹配 user_memory.content / related_entities，取 Top 20
@@ -2465,7 +2409,7 @@ class HybridRetriever:
         self.redis_client = redis_client   # 读 Java 侧刷新的有效 ID 集合
 
     def retrieve(self, query: str, user_id: str, top_k: int = 10) -> list[RecalledMemory]:
-        # ① 从 Redis 读该用户的有效记忆 ID 白名单（Java 侧按删除/注销过滤后刷新）
+        # ① 从 Redis 读该用户的有效记忆 ID 白名单（Java 侧按删除过滤后刷新）
         valid_ids = set(self.redis_client.smembers(f"user:valid_memories:{user_id}"))
 
         # ② 向量召回（DashVector partition 限定 user_id）
@@ -2490,7 +2434,6 @@ class HybridRetriever:
 | 规则 | 实现位置 | 说明 |
 |------|---------|------|
 | 召回排除软删除记忆 | `HybridRetriever.retrieve()` 里白名单二次过滤 | 即使 DashVector 里还有这条向量（对账还没跑到），白名单也会把它挡掉 |
-| 召回排除注销冷静期用户 | 同上，该用户的 valid_ids 集合不刷新 | Redis 集合就是空的 |
 | exclude_from_diary turn 过滤 | `diary_chain.invoke()` 组装 Prompt 时跳过 payload 里 `exclude_turn_ids` 对应的 turn | Java 传 payload 时就带好 |
 | 日记生成后新消息过滤 | Java 侧重生成时 payload 只传 `diary.generated_at` 之前的消息 | Java 侧先做时间过滤，Python 拿到的就是干净数据 |
 
@@ -2625,7 +2568,7 @@ utils/stream.js 核心逻辑（帧格式见 6.2）：
 
 - access_token：2h 有效期
 - refresh_token：7d 有效期
-- 黑名单机制：退出登录时只拉黑 **access_token**（refresh_token 保留，用户可无感换新）；注销时 **双 Token 同时拉黑**（全部设备立断，需用 code 重新验证身份才能恢复）
+- 黑名单机制：退出登录时把 **access_token** 加入黑名单（refresh_token 保留，用户可无感换新）
 - 越权校验：所有业务接口必须校验数据归属 user_id
 
 ---
@@ -2688,7 +2631,7 @@ utils/stream.js 核心逻辑（帧格式见 6.2）：
 - 收集的个人信息类型及目的
 - 第三方 SDK / 服务商列表（大模型服务商、云服务、统计 SDK 等）
 - 向第三方提供个人信息的说明（日记内容传给大模型进行 AI 处理）
-- 用户权利（查询、更正、删除、注销账号、导出数据）
+- 用户权利（查询、更正、删除、导出数据；账号删除通过意见反馈/客服线下申请）
 - 数据存储地点与期限
 - 儿童个人信息保护（如有）
 
@@ -2701,7 +2644,7 @@ utils/stream.js 核心逻辑（帧格式见 6.2）：
 
 | 数据 | 留存期限 | 依据/说明 |
 |------|---------|----------|
-| 日记正文与事件 | 用户主动删除或注销后 30 天（冷静期）内可恢复，之后物理清除 | 用户唯一有价值的资产，不主动过期 |
+| 日记正文与事件 | 用户主动删除后 30 天内可恢复（回收站），之后物理清除 | 用户唯一有价值的资产，不主动过期 |
 | 对话消息（含已删除） | 有效消息长期保留；用户删除的消息**正文立即清除**，只留 id/时间等元数据 | 见 4.3 删除语义 |
 | 语音/图片原文件 | 随消息删除同步删除；未绑定业务的上传文件 24h 内清理 | 见 5.5 生命周期 |
 | 每日摘要 / 长期记忆 | 长期保留，可随记忆管理页手动删除 | 删除时同步删向量 |
@@ -2709,7 +2652,6 @@ utils/stream.js 核心逻辑（帧格式见 6.2）：
 | 应用日志 | **不少于 6 个月** | 《网络安全法》要求 |
 | 后台审计日志（`admin_audit_log`） | **不少于 6 个月** | 《网络安全法》+《生成式 AI 服务管理暂行办法》合规追溯要求；6 个月后归档到冷存储，不物理删除；详见 4.15 |
 | 导出文件 | 7 天（`export_task.expire_at`） | 到期删 OSS 文件 |
-| 注销账号数据 | 30 天冷静期后可恢复，超期物理清除或不可逆匿名化 | 见 5.3 |
 
 #### 敏感个人信息与单独同意
 - 本项目可能触及的敏感个人信息：**定位（行踪轨迹）**、**语音（生物识别特征）**、**健康/情绪类内容**（用户可能主动描述身体状况）
@@ -2739,7 +2681,7 @@ utils/stream.js 核心逻辑（帧格式见 6.2）：
 
 - [ ] 用户协议详情页
 - [ ] 隐私政策详情页
-- [ ] 账号注销入口（我的 → 设置 → 注销账号）
+- [ ] 账号注销入口（我的 → 设置 → 注销账号，引导意见反馈/客服线下处理）
 - [ ] 意见反馈 / 客服入口（open-type="contact"）
 - [ ] 全量个人信息导出入口
 - [ ] AIGC 生成内容**显式标识**（对话消息、日记、分享卡片）
@@ -2758,7 +2700,7 @@ utils/stream.js 核心逻辑（帧格式见 6.2）：
 |------|------|------------|
 | 登录与权限 | 独立账号密码 + 角色（super_admin / auditor / operator / viewer）+ 失败锁定 + 可选二次验证 | `admin_user`、6.12 |
 | 审核工单 | 统一队列（AI 输出复审、图片异步审核、用户举报、人工抽检）；处理动作：通过/屏蔽/删除内容/封禁/警告 | `content_audit_task` |
-| 用户管理 | 查询（脱敏）、封禁/解封、查看注销状态 | `user` |
+| 用户管理 | 查询（脱敏）、封禁/解封 | `user` |
 | 内容查看 | 审核需要时只读查看消息/日记（**查看即审计**） | `chat_message` / `diary` |
 | 配置管理 | 功能开关、AI 配额、公告、最低支持版本（下发接口 6.9） | 配置中心 |
 | 数据统计 | DAU、新增、日记生成数、对话轮数、留存、AI 调用量与费用、Kafka lag | `ai_call_log` / 埋点 |
@@ -3268,7 +3210,6 @@ services:
 - 头像昵称设置（chooseAvatar + nickname 输入）
 - 内容安全 msgSecCheck 接入（文本审核）
 - 手机号绑定（新版 getPhoneNumber）
-- 账号注销（软删除 + 冷静期）
 - 越权校验框架 + 基础限流
 
 ### Phase 3：基础对话与媒体（⚠️ v2.5 重构：加 Python AI 服务阶段）
@@ -3369,7 +3310,7 @@ services:
 
 - 后台账号体系：`admin_user` + 独立 JWT + 角色（super_admin / auditor / operator / viewer）+ 登录失败锁定
 - 审核工单：`content_audit_task` 队列列表 + 处理动作（通过/屏蔽/删除内容/封禁/警告）
-- 用户管理：脱敏查询、封禁/解封、注销状态查看
+- 用户管理：脱敏查询、封禁/解封
 - 内容只读查看（审核用途）+ **操作审计日志**（谁看了什么、改了什么，留存 ≥ 6 个月）
 - 配置管理：功能开关 / AI 配额 / 公告 / 最低支持版本（对接 6.9 下发接口）
 - 统计报表：DAU、日记数、AI 调用量与费用、Kafka lag 概览
@@ -3405,7 +3346,7 @@ services:
   - 同步 REST 6 个内部接口（chat/stream、chat/complete、diary/generate、memory/recall、memory/embedding、cancel）
   - Kafka 7 个 topic（5 trigger + 1 callback + 2 业务侧 asr/subscribe）
   - 枚举/结构体共享方案（JSON Schema + 双侧 codegen）
-  - Python 侧 DashVector 安全边界（白名单二次过滤、delete/注销冷静期排除、exclude turn 过滤）
+  - Python 侧 DashVector 安全边界（白名单二次过滤、delete 软删除排除、exclude turn 过滤）
 - **1.4 已有修复→新架构映射表（新增）**：18 项修复逐一标注在 Java 保留/Python 重写/双侧重写
 - **3.1 Java 模块树**：`config/AiConfig.java` → `config/AiProxyConfig.java`（只存 Python AI 服务地址/API Key）；**新增 `modules/ai/`**（AiProxyService + AiCallbackConsumer + 5 个 DTO/VO）
 - **3.2 Python AI 服务目录结构（新增）**：完整 app/api/core/models/kafka/infra + docs/shared/schemas + Dockerfile + requirements
@@ -3459,7 +3400,6 @@ services:
 
 前几轮列出的结构性问题（MQ 定位、`/api/v1`、任务执行锁、向量召回、隐式标识、等保/留存期限/单独同意、管理后台落地件、OSS 权限与文件回收、枚举字典与审核流转）**均已落盘**。剩余项都属于实现期细节，不阻塞开工：
 
-- **注销功能已定稿，不再细化**：按现有设计（软删除 + 30 天冷静期 + 两条撤销路径 + 超期物理清除含 DashVector partition）执行，交互文案与边缘场景不再展开
 - 向量对账/重建任务的**批量大小与限流参数**需按 DashVector 实际配额压测后确定
 - Kafka 分区数与 `concurrency` 的最终取值需按压测结果调整（起步值已给）
 - 管理后台前端子工程的**仓库与发布方式**（同仓 monorepo vs 独立仓库）待团队规范确认

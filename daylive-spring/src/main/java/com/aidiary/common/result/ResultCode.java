@@ -29,7 +29,6 @@ public enum ResultCode {
     TOKEN_EXPIRED(40002, "Token 已过期"),
     FORBIDDEN(40003, "无权限"),
     ACCOUNT_DISABLED(40004, "账号被禁用"),
-    ACCOUNT_DELETED(40005, "账号已注销"),
     CLIENT_VERSION_TOO_LOW(40006, "客户端版本过低"),
 
     // ---------- 内容安全 ----------

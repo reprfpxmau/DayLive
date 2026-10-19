@@ -35,7 +35,6 @@
 | 40002 | Token 已过期 | access_token 过期，需刷新 |
 | 40003 | 无权限 / 越权 | 访问不属于自己的数据 |
 | 40004 | 账号被禁用 | 用户状态异常 |
-| 40005 | 账号已注销 | 冷静期内可恢复 |
 | 40006 | 客户端版本过低 | 低于最低支持版本，需强制更新 |
 | 40010 | 内容违规 | msgSecCheck 审核不通过 |
 | 40011 | 昵称违规 | 昵称含敏感词 |
@@ -92,42 +91,6 @@
 | refresh_token | string | 成功时必填 | 7d 有效期 |
 | expires_in | integer | 成功时必填 | access_token 剩余秒数 |
 | user | object | 成功时必填 | 用户基础信息（见 UserInfo 简化版） |
-| canRestore | boolean | 注销态返回 true | 是否可撤销注销 |
-| restore_deadline | string | canRestore=true 时返回 | 冷静期截止日期 `YYYY-MM-DD` |
-
-> **特殊逻辑**：若该 openid 处于注销冷静期（`user.deleted > 0`），返回 `40005` + `canRestore=true` + `restore_deadline`，**不发 Token**，引导调撤销注销接口。
-
----
-
-### 撤销注销（注销态验证）
-
-| 项 | 值 |
-|----|----|
-| **Path** | `/api/auth/account/cancel-request` |
-| **Method** | POST |
-| **是否需登录** | ❌ |
-| **接口描述** | 凭 code + 用户二次确认，恢复注销中的账号并直接签发 Token |
-
-**请求参数（Body - JSON）**
-
-| 参数名 | 类型 | 是否必传 | 说明 |
-|--------|------|---------|------|
-| code | string | 是 | 微信登录凭证 code（新的） |
-
-**返回数据**：同微信登录（成功时返回 access_token + refresh_token）
-
----
-
-### 撤销注销（已登录态取消）
-
-| 项 | 值 |
-|----|----|
-| **Path** | `/api/auth/account/cancel` |
-| **Method** | POST |
-| **是否需登录** | ✅ |
-| **接口描述** | 已登录状态下直接恢复（deleted 重置为 0） |
-
-**返回数据**：`{ "ok": true }`
 
 ---
 
@@ -162,22 +125,9 @@
 | **Path** | `/api/auth/logout` |
 | **Method** | POST |
 | **是否需登录** | ✅ |
-| **接口描述** | access_token + refresh_token 同时加入黑名单 |
+| **接口描述** | access_token 加入黑名单 |
 
 **返回数据**：`{ "ok": true }`
-
----
-
-### 账号注销申请
-
-| 项 | 值 |
-|----|----|
-| **Path** | `/api/auth/account` |
-| **Method** | DELETE |
-| **是否需登录** | ✅ |
-| **接口描述** | 软删除账号，30 天冷静期 |
-
-**返回数据**：`{ "deadline": "YYYY-MM-DD" }`（冷静期截止日期）
 
 ---
 
@@ -1942,65 +1892,62 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 
 # 接口清单汇总
 
-## C 端接口（55 个）
+## C 端接口（52 个）
 
 | # | 模块 | 方法 | 路径 | 需登录 |
 |---|------|------|------|--------|
 | 1 | 认证 | POST | /api/auth/login-by-code | ❌ |
-| 2 | 认证 | POST | /api/auth/account/cancel-request | ❌ |
-| 3 | 认证 | POST | /api/auth/account/cancel | ✅ |
-| 4 | 认证 | POST | /api/auth/refresh | ❌ |
-| 5 | 认证 | POST | /api/auth/logout | ✅ |
-| 6 | 认证 | DELETE | /api/auth/account | ✅ |
-| 7 | 对话 | GET | /api/chat/today | ✅ |
-| 8 | 对话 | GET | /api/chat/sessions | ✅ |
-| 9 | 对话 | POST | /api/chat/send | ✅ |
-| 10 | 对话 | GET | /api/chat/messages | ✅ |
-| 11 | 对话 | GET | /api/chat/messages/{msgId} | ✅ |
-| 12 | 对话 | DELETE | /api/chat/messages/{msgId} | ✅ |
-| 13 | 对话 | POST | /api/chat/messages/{msgId}/exclude-from-diary | ✅ |
-| 14 | 对话 | POST | /api/chat/messages/{msgId}/include-in-diary | ✅ |
-| 15 | 对话 | POST | /api/chat/cancel | ✅ |
-| 16 | 对话 | POST | /api/chat/context/reset | ✅ |
-| 17 | 对话 | POST | /api/chat/messages/{msgId}/asr-retry | ✅ |
-| 18 | 日记 | GET | /api/diaries | ✅ |
-| 19 | 日记 | GET | /api/diaries/{id} | ✅ |
-| 20 | 日记 | POST | /api/diaries/generate | ✅ |
-| 21 | 日记 | POST | /api/diaries/{id}/regenerate | ✅ |
-| 22 | 日记 | GET | /api/diaries/generate/{taskId} | ✅ |
-| 23 | 日记 | GET | /api/diaries/today/status | ✅ |
-| 24 | 日记 | PUT | /api/diaries/{id} | ✅ |
-| 25 | 日记 | DELETE | /api/diaries/{id} | ✅ |
-| 26 | 日记 | GET | /api/diaries/calendar | ✅ |
-| 27 | 日记 | GET | /api/diaries/stats | ✅ |
-| 28 | 日记 | GET | /api/diaries/recycle | ✅ |
-| 29 | 日记 | POST | /api/diaries/{id}/restore | ✅ |
-| 30 | 日记 | DELETE | /api/diaries/{id}/permanent | ✅ |
-| 31 | 日记 | POST | /api/diaries/{id}/export | ✅ |
-| 32 | 日记 | GET | /api/diaries/export/{taskId} | ✅ |
-| 33 | 用户 | GET | /api/user/info | ✅ |
-| 34 | 用户 | PUT | /api/user/info | ✅ |
-| 35 | 用户 | POST | /api/user/avatar | ✅ |
-| 36 | 用户 | POST | /api/user/phone | ✅ |
-| 37 | 用户 | GET | /api/user/remind | ✅ |
-| 38 | 用户 | PUT | /api/user/remind | ✅ |
-| 39 | 用户 | GET | /api/user/stats/overview | ✅ |
-| 40 | 用户 | POST | /api/user/data-export | ✅ |
-| 41 | 用户 | GET | /api/user/data-export/{taskId} | ✅ |
-| 42 | 媒体 | GET | /api/media/oss-policy | ✅ |
-| 43 | 媒体 | GET | /api/media/signed-url | ✅ |
-| 44 | 订阅 | POST | /api/subscribe/auth | ✅ |
-| 45 | 订阅 | GET | /api/subscribe/status | ✅ |
-| 46 | 记忆 | GET | /api/memories | ✅ |
-| 47 | 记忆 | POST | /api/memories | ✅ |
-| 48 | 记忆 | PUT | /api/memories/{id} | ✅ |
-| 49 | 记忆 | DELETE | /api/memories/{id} | ✅ |
-| 50 | 分享 | POST | /api/share/diary/{diaryId}/card | ✅ |
-| 51 | 分享 | GET | /api/share/diary/{diaryId} | ✅ |
-| 52 | 配置 | GET | /api/config/app | ❌ |
-| 53 | 微信回调 | GET/POST | /api/wechat/callback | ❌ |
-| 54 | 埋点 | POST | /api/track/events | ⭕ |
-| 55 | 埋点 | POST | /api/track/errors | ⭕ |
+| 2 | 认证 | POST | /api/auth/refresh | ❌ |
+| 3 | 认证 | POST | /api/auth/logout | ✅ |
+| 4 | 对话 | GET | /api/chat/today | ✅ |
+| 5 | 对话 | GET | /api/chat/sessions | ✅ |
+| 6 | 对话 | POST | /api/chat/send | ✅ |
+| 7 | 对话 | GET | /api/chat/messages | ✅ |
+| 8 | 对话 | GET | /api/chat/messages/{msgId} | ✅ |
+| 9 | 对话 | DELETE | /api/chat/messages/{msgId} | ✅ |
+| 10 | 对话 | POST | /api/chat/messages/{msgId}/exclude-from-diary | ✅ |
+| 11 | 对话 | POST | /api/chat/messages/{msgId}/include-in-diary | ✅ |
+| 12 | 对话 | POST | /api/chat/cancel | ✅ |
+| 13 | 对话 | POST | /api/chat/context/reset | ✅ |
+| 14 | 对话 | POST | /api/chat/messages/{msgId}/asr-retry | ✅ |
+| 15 | 日记 | GET | /api/diaries | ✅ |
+| 16 | 日记 | GET | /api/diaries/{id} | ✅ |
+| 17 | 日记 | POST | /api/diaries/generate | ✅ |
+| 18 | 日记 | POST | /api/diaries/{id}/regenerate | ✅ |
+| 19 | 日记 | GET | /api/diaries/generate/{taskId} | ✅ |
+| 20 | 日记 | GET | /api/diaries/today/status | ✅ |
+| 21 | 日记 | PUT | /api/diaries/{id} | ✅ |
+| 22 | 日记 | DELETE | /api/diaries/{id} | ✅ |
+| 23 | 日记 | GET | /api/diaries/calendar | ✅ |
+| 24 | 日记 | GET | /api/diaries/stats | ✅ |
+| 25 | 日记 | GET | /api/diaries/recycle | ✅ |
+| 26 | 日记 | POST | /api/diaries/{id}/restore | ✅ |
+| 27 | 日记 | DELETE | /api/diaries/{id}/permanent | ✅ |
+| 28 | 日记 | POST | /api/diaries/{id}/export | ✅ |
+| 29 | 日记 | GET | /api/diaries/export/{taskId} | ✅ |
+| 30 | 用户 | GET | /api/user/info | ✅ |
+| 31 | 用户 | PUT | /api/user/info | ✅ |
+| 32 | 用户 | POST | /api/user/avatar | ✅ |
+| 33 | 用户 | POST | /api/user/phone | ✅ |
+| 34 | 用户 | GET | /api/user/remind | ✅ |
+| 35 | 用户 | PUT | /api/user/remind | ✅ |
+| 36 | 用户 | GET | /api/user/stats/overview | ✅ |
+| 37 | 用户 | POST | /api/user/data-export | ✅ |
+| 38 | 用户 | GET | /api/user/data-export/{taskId} | ✅ |
+| 39 | 媒体 | GET | /api/media/oss-policy | ✅ |
+| 40 | 媒体 | GET | /api/media/signed-url | ✅ |
+| 41 | 订阅 | POST | /api/subscribe/auth | ✅ |
+| 42 | 订阅 | GET | /api/subscribe/status | ✅ |
+| 43 | 记忆 | GET | /api/memories | ✅ |
+| 44 | 记忆 | POST | /api/memories | ✅ |
+| 45 | 记忆 | PUT | /api/memories/{id} | ✅ |
+| 46 | 记忆 | DELETE | /api/memories/{id} | ✅ |
+| 47 | 分享 | POST | /api/share/diary/{diaryId}/card | ✅ |
+| 48 | 分享 | GET | /api/share/diary/{diaryId} | ✅ |
+| 49 | 配置 | GET | /api/config/app | ❌ |
+| 50 | 微信回调 | GET/POST | /api/wechat/callback | ❌ |
+| 51 | 埋点 | POST | /api/track/events | ⭕ |
+| 52 | 埋点 | POST | /api/track/errors | ⭕ |
 
 ## 管理后台接口（12 个）
 

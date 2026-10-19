@@ -73,3 +73,9 @@ wx:
   mini:
     appid: wxcfa86c0dae1b7936
     secret: a91cfc3b3e278b97ccce6c386b423435
+
+# ---- 自定义配置：JWT ----
+jwt:
+  secret: daylive-dev-only-secret-please-replace-in-prod-32bytes
+  access-expire: 7200      # access_token 有效期（秒）= 2 小时
+  refresh-expire: 604800   # refresh_token 有效期（秒）= 7 天

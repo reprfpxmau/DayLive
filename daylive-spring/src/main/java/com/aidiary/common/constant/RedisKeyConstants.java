@@ -16,7 +16,7 @@ public final class RedisKeyConstants {
 
     // ---------------- 认证与会话 ----------------
 
-    /** Token 黑名单：注销 / 登出时双 Token（access + refresh）同时拉黑；值为 1，TTL = Token 剩余有效期 */
+    /** Token 黑名单：登出时 access_token 拉黑；值为 1，TTL = Token 剩余有效期 */
     public static final String AUTH_TOKEN_BLACKLIST = KEY_PREFIX + "auth:blacklist:%s";
 
     /** 用户登录态 refresh_token 白名单（可选，用于踢下线/单设备登录）；值 = 当前有效 refresh_token 标识 */

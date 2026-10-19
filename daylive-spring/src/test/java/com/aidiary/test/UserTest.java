@@ -19,7 +19,8 @@ class UserTest {
     @Test
     @DisplayName("查询用户登录信息")
     void testUserLogin() {
-        System.out.println("当前用户登录信息：" + userMapper.selectByOpenid("openid"));
+        System.out.println("使用openid查询用户登录信息：" + userMapper.selectByOpenid("openid"));
+        System.out.println("使用id查询用户登录信息：" + userMapper.selectById(1L));
     }
 
 }

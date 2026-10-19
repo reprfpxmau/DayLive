@@ -14,12 +14,6 @@ public interface UserMapper {
      */
     User selectByOpenid(@Param("openid") String openid);
 
-    /**
-     * 按 openid 查「任意状态」的最新一条（含已注销 deleted > 0）
-     * 用于识别注销冷静期：正常查不到时，再看这条是不是注销中的账号
-     * 唯一索引是 (openid, deleted)，同一 openid 可能有多行，按 id 倒序取最新
-     */ User selectLatestByOpenid ( @Param("openid") String openid) ;
-
      /**
      * 插入用户
      */
@@ -30,5 +24,11 @@ public interface UserMapper {
       */
      int updateLastLoginAt(@Param("id") Long id,@Param("lastLoginAt") LocalDateTime lastLoginAt);
 
+    /**
+     * 根据id查询用户
+     * @param id
+     * @return
+     */
+    User selectById(@Param("id") Long id);
 
 }

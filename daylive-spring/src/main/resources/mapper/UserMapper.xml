@@ -20,6 +20,14 @@
         LIMIT 1
     </select>
 
+    <!-- 根据id查询正常用户 (deleted = 0) -->
+    <select id="selectById" resultType="com.aidiary.modules.user.entity.User">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE id = #{id} AND deleted = 0
+        LIMIT 1
+    </select>
+
     <!-- 根据openid查询状态最新的一条 按id倒叙取第一条 -->
     <select id="selectByLatestByOpenid" resultType="com.aidiary.modules.user.entity.User">
         SELECT <include refid="Base_Column_List"/>

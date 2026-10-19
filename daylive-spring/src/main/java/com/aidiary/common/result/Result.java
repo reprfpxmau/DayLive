@@ -51,7 +51,7 @@ public class Result<T> {
         return new Result<>(resultCode.getCode(), message, null);
     }
 
-    /** 失败 + 附加数据（如 40005 注销态返回 canRestore / restore_deadline） */
+    /** 失败 + 附加业务数据 */
     public static <T> Result<T> fail(ResultCode resultCode, String message, T data) {
         return new Result<>(resultCode.getCode(), message, data);
     }
