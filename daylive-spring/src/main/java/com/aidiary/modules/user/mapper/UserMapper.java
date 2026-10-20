@@ -33,4 +33,10 @@ public interface UserMapper {
      */
     User selectById(@Param("id") Long id);
 
+    /**
+     * 根据id更新用户
+     * @param user
+     * @return
+     */
+    void updateById(User user);
 }

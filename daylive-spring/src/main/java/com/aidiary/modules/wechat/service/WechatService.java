@@ -10,4 +10,9 @@ public interface WechatService {
      * @return session信息
      */
     WxLoginResultDTO code2Session(String code);
+
+    /**
+     * 文本内容审核msgSecCheck
+     */
+    void checkText(String text);
 }

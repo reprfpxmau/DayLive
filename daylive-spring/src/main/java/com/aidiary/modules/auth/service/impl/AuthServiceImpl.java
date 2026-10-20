@@ -50,9 +50,11 @@ public class AuthServiceImpl implements AuthService {
         User user = userMapper.selectByOpenid(openid);
         // 3.如果用户不存在则创建新用户
         if (user == null){
-            user.setOpenid(user.getOpenid());
-            user.setNickname(user.getNickname());
-            user.setAvatarUrl(user.getAvatarUrl());
+            user = new User ();
+            user.setOpenid(openid);
+            user.setNickname("小暖用户" + (int)(Math.random() * 10000)); //生成4位随机数
+            user.setAvatarUrl(null);
+            user.setLastLoginAt(LocalDateTime.now());
             userMapper.insert(user);
         } else {
             userMapper.updateLastLoginAt(user.getId(), LocalDateTime.now()); // 更新用户最后登录时间

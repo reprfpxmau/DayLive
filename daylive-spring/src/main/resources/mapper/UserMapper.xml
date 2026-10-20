@@ -45,6 +45,16 @@
         (#{openid}, #{nickname}, #{avatarUrl}, #{lastLoginAt})
     </insert>
 
+    <update id="updateById">
+        UPDATE `user`
+        <set>
+        <if test="nickname != null">nickname = #{nickname}, </if>
+        <if test="avatarUrl != null">avatar_url = #{avatarUrl}, </if>
+        <if test="gender != null">gender = #{gender}, </if>
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
     <update id="updateLastLoginAt">
         UPDATE `user`
         SET last_login_at = #{lastLoginAt}

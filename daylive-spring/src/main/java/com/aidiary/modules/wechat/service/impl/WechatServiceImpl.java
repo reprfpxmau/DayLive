@@ -53,5 +53,16 @@ public class WechatServiceImpl implements WechatService {
             }
             return result;
         }
+
+    /**
+     * 文本内容审核
+     *
+     */
+    @Override
+    public void checkText(String text) {
+        // 用 access_token 调 msgSecCheck；access_token 从 Redis 集中缓存取（项目硬约束）
+        // TODO: 接微信安全接口 /api/sns/msgSecCheck，返回 errcode != 0 时抛 CONTENT_FILTER 异常
+        // 如何取 access_token：项目硬约束要求集中缓存到 Redis，多实例共享，需另写一个 WxAccessTokenService
     }
+}
 

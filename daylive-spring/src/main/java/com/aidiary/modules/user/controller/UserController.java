@@ -1,13 +1,12 @@
 package com.aidiary.modules.user.controller;
 
 import com.aidiary.common.result.Result;
+import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.service.UserService;
 import com.aidiary.modules.user.vo.UserInfoVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 用户
@@ -23,5 +22,11 @@ public class UserController {
     @GetMapping("/info")
     public Result<UserInfoVO> getCurrent(){
         return Result.ok(userService.getCurrentUser());
+    }
+
+    @PutMapping("/info")
+    public Result<Void> update(@RequestBody UserUpdateDTO dto){
+        userService.updateUserInfo(dto);
+        return Result.ok();
     }
 }
