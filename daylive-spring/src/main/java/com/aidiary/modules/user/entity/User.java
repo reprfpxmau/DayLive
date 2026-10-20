@@ -29,19 +29,19 @@ public class User {
     // 时区
     private String timezone;
     // 每日对话配额
-    private Integer adDailyQuota;
+    private Integer aiDailyQuota;
     // 是否开启提醒 0否 1是
     private Integer remindEnabled;
     // 提醒时间 HH:mm
     private String remindTime;
     // 最后登录实践
-    private LocalDateTime lastLoginTime;
+    private LocalDateTime lastLoginAt;
     // 用户状态 0禁用 1正常
     private Integer status;
     // 创建时间
-    private LocalDateTime createTime;
+    private LocalDateTime createAt;
     // 更新时间
-    private LocalDateTime updateTime;
+    private LocalDateTime updateAt;
     // 软删除 0未删除 >0 为删除时间戳(秒)
     private Long deleted;
 }

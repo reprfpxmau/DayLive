@@ -1,4 +1,11 @@
 package com.aidiary.modules.user.service;
 
-public class UserService {
+import com.aidiary.modules.user.vo.UserInfoVO;
+
+public interface UserService {
+
+    /**
+     * 获取当前用户信息
+     * */
+    UserInfoVO getCurrentUser();
 }

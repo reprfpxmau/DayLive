@@ -1,4 +1,4 @@
 package com.aidiary.chat.service;
 
-public class ChatService {
+public interface ChatService {
 }

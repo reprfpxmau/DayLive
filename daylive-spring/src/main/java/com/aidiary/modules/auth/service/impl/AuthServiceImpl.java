@@ -56,7 +56,7 @@ public class AuthServiceImpl implements AuthService {
             userMapper.insert(user);
         } else {
             userMapper.updateLastLoginAt(user.getId(), LocalDateTime.now()); // 更新用户最后登录时间
-            log.info("用户ID：{}，昵称：{}，最后登录时间：{}", user.getId(), user.getNickname(), user.getLastLoginTime());
+            log.info("用户ID：{}，昵称：{}，最后登录时间：{}", user.getId(), user.getNickname(), user.getLastLoginAt());
         }
         return issueAndStoreTokens(user);
     }

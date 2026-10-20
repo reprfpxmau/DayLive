@@ -12,6 +12,7 @@ public class UserInfoVO {
     private String nickname;
     private String avatar;
     private Integer gender;
+    private String phoneMasked;
     private LocalDateTime createAt;
 
     // 静态工厂:实体转VO
@@ -22,7 +23,8 @@ public class UserInfoVO {
         vo.setNickname(user.getNickname());
         vo.setAvatar(user.getAvatarUrl());
         vo.setGender(user.getGender());
-        vo.setCreateAt(user.getCreateTime());
+        vo.setPhoneMasked(null);
+        vo.setCreateAt(user.getCreateAt());
         return vo;
     }
 
@@ -31,6 +33,6 @@ public class UserInfoVO {
         if (openid == null || openid.length() <= 8) {
             return openid;
         }
-        return openid.substring(0,6) + "****" + openid.substring(openid.length());
+        return openid.substring(0,6) + "****" + openid.substring(openid.length() - 4);
     }
 }
