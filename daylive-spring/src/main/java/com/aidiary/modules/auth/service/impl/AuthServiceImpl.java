@@ -50,7 +50,6 @@ public class AuthServiceImpl implements AuthService {
         User user = userMapper.selectByOpenid(openid);
         // 3.如果用户不存在则创建新用户
         if (user == null){
-            user = new User();
             user.setOpenid(user.getOpenid());
             user.setNickname(user.getNickname());
             user.setAvatarUrl(user.getAvatarUrl());
@@ -93,6 +92,17 @@ public class AuthServiceImpl implements AuthService {
         return issueAndStoreTokens(user);
     }
 
+
+
+    /**
+     * 登出
+     * */
+    public void logout() {
+        // 1.将accesstoken加入黑名单
+
+
+    }
+
     /**
      * 公共功能：生成并存储令牌并返回用户信息
      * */
@@ -116,4 +126,5 @@ public class AuthServiceImpl implements AuthService {
         vo.setUser(UserInfoVO.of(user));
         return vo;
     }
+
 }

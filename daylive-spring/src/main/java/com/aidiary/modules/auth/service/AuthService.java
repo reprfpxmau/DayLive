@@ -13,4 +13,5 @@ public interface AuthService {
     // 传入refreshToken，返回token信息以及用户信息
     TokenVO refresh(RefreshTokenDTO dto);
 
+    void logout();
 }

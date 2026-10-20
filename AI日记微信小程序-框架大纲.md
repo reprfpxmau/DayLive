@@ -616,7 +616,7 @@ daylive-spring/
 │   │   │       ├── framework/                 # 框架层
 │   │   │       │   ├── security/              # 认证与鉴权
 │   │   │       │   │   ├── JwtTokenUtils.java
-│   │   │       │   │   ├── AuthInterceptor.java
+│   │   │       │   │   ├── AuthInterceptor.java #解析token查黑名单
 │   │   │       │   │   ├── CurrentUser.java
 │   │   │       │   │   └── TokenBlacklistService.java  # JWT 黑名单
 │   │   │       │   ├── task/                  # 定时任务
@@ -626,6 +626,8 @@ daylive-spring/
 │   │   │       │   │   ├── ReminderPushTask.java
 │   │   │       │   │   ├── AsyncRetryTask.java
 │   │   │       │   │   └── TaskLockService.java      # Redis 分布式锁
+│   │   │       │   ├── constant/                  #用户请求头 
+│   │   │       │   │   ├── UserConstant.java
 │   │   │       │   └── rate_limit/            # 限流
 │   │   │       │       └── RateLimitService.java    # Redis 令牌桶限流
 │   │   │       │
