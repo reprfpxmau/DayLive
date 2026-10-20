@@ -1,0 +1,93 @@
+.hero {
+	position: relative;
+	display: flex;
+	justify-content: center;
+	padding: 56rpx 0 6rpx;
+}
+.hero__img {
+	width: 300rpx;
+	height: 300rpx;
+}
+.hero__badge {
+	position: absolute;
+	right: 190rpx;
+	bottom: 44rpx;
+	width: 68rpx;
+	height: 68rpx;
+	border-radius: 50%;
+	background: linear-gradient(180deg, #FBDC6B 0%, #F3C43A 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, .32);
+}
+.hero__tick {
+	font-size: 34rpx;
+	font-weight: 700;
+	color: #4A3D18;
+	line-height: 1;
+}
+
+.rs__title {
+	display: block;
+	margin-top: 18rpx;
+	text-align: center;
+	font-size: 40rpx;
+	font-weight: 700;
+	color: var(--ink);
+	letter-spacing: 1rpx;
+}
+.rs__desc {
+	display: block;
+	margin-top: 16rpx;
+	text-align: center;
+	font-size: 25rpx;
+	color: var(--ink-3);
+	line-height: 1.75;
+}
+
+.info {
+	margin-top: 42rpx;
+	padding: 6rpx 28rpx;
+}
+.info__row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: 26rpx 0;
+}
+.info__label {
+	font-size: 26rpx;
+	color: var(--ink-3);
+}
+.info__value {
+	flex: 1;
+	min-width: 0;
+	margin-left: 24rpx;
+	text-align: right;
+	font-size: 26rpx;
+	color: var(--ink);
+	word-break: break-all;
+}
+
+.btns {
+	margin-top: 44rpx;
+}
+.view {
+	margin-top: 22rpx;
+	background: transparent;
+	border: 2rpx solid #E6DCC0;
+	color: var(--ink-2);
+	font-weight: 500;
+}
+
+.note {
+	display: flex;
+	justify-content: center;
+	padding: 36rpx 0 10rpx;
+}
+.note__t {
+	font-size: 21rpx;
+	color: #D3CBB8;
+}

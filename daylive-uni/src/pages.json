@@ -71,6 +71,30 @@
 			"root": "pages-sub/user-sub",
 			"pages": [
 				{
+					"path": "bind-phone/index",
+					"style": {
+						"navigationBarTitleText": "绑定手机号"
+					}
+				},
+				{
+					"path": "privacy/index",
+					"style": {
+						"navigationBarTitleText": "用户相关"
+					}
+				},
+				{
+					"path": "account/index",
+					"style": {
+						"navigationBarTitleText": "账号与安全"
+					}
+				},
+				{
+					"path": "data-export-result/index",
+					"style": {
+						"navigationBarTitleText": "导出结果"
+					}
+				},
+				{
 					"path": "mood/index",
 					"style": {
 						"navigationBarTitleText": "心情统计"

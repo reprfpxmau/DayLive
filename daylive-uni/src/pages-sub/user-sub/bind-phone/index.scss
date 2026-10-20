@@ -1,0 +1,72 @@
+.hero {
+	display: flex;
+	justify-content: center;
+	padding: 60rpx 0 10rpx;
+}
+.hero__img {
+	width: 320rpx;
+	height: 320rpx;
+}
+
+.bp__title {
+	display: block;
+	margin-top: 20rpx;
+	text-align: center;
+	font-size: 40rpx;
+	font-weight: 700;
+	color: var(--ink);
+	letter-spacing: 1rpx;
+}
+.bp__desc {
+	display: block;
+	margin-top: 14rpx;
+	text-align: center;
+	font-size: 26rpx;
+	color: var(--ink-3);
+	line-height: 1.7;
+}
+
+.points {
+	margin-top: 48rpx;
+	padding: 8rpx 28rpx;
+}
+.point {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding: 26rpx 0;
+	position: relative;
+}
+.point--line::after {
+	content: '';
+	position: absolute;
+	left: 54rpx;
+	right: 0;
+	bottom: 0;
+	height: 2rpx;
+	background: var(--line-soft);
+}
+.point__icon {
+	width: 34rpx;
+	height: 34rpx;
+	margin-right: 20rpx;
+	flex-shrink: 0;
+	opacity: .8;
+}
+.point__t {
+	flex: 1;
+	font-size: 26rpx;
+	color: var(--ink-2);
+}
+
+.btn {
+	margin-top: 56rpx;
+	height: 92rpx;
+}
+.bp__skip {
+	display: block;
+	margin-top: 32rpx;
+	text-align: center;
+	font-size: 24rpx;
+	color: var(--ink-3);
+}

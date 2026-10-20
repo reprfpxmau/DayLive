@@ -1,0 +1,68 @@
+.menu {
+	margin-top: 30rpx;
+	padding: 8rpx 26rpx;
+}
+.menu__row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding: 26rpx 0;
+	position: relative;
+}
+.menu__row:active {
+	opacity: .75;
+}
+.menu__tile {
+	width: 72rpx;
+	height: 72rpx;
+	border-radius: 22rpx;
+	flex-shrink: 0;
+}
+.menu__txt {
+	flex: 1;
+	min-width: 0;
+	margin-left: 22rpx;
+}
+.menu__label {
+	display: block;
+	font-size: 29rpx;
+	color: var(--ink);
+}
+.menu__sub {
+	display: block;
+	margin-top: 6rpx;
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+.menu__chev {
+	width: 26rpx;
+	height: 26rpx;
+	margin-left: 12rpx;
+	opacity: .5;
+}
+.menu__line {
+	position: absolute;
+	left: 94rpx;
+	right: 0;
+	bottom: 0;
+	height: 2rpx;
+	background: var(--line-soft);
+}
+
+.foot {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-top: 48rpx;
+}
+.foot__icon {
+	width: 28rpx;
+	height: 28rpx;
+	margin-right: 12rpx;
+	opacity: .5;
+}
+.foot__t {
+	font-size: 23rpx;
+	color: var(--ink-3);
+}
