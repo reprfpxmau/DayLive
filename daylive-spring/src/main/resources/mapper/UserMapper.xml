@@ -37,6 +37,14 @@
         LIMIT 1
     </select>
 
+    <!-- 根据phone_hash查询正常用户 (deleted = 0) -->
+    <select id="selectByPhoneHash" resultType="com.aidiary.modules.user.entity.User">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE phone_hash = #{phoneHash} AND deleted = 0
+        LIMIT 1
+    </select>
+
     <!-- 新增用户 其余字段有默认值-->
     <!-- useGeneratedKeys="true"用于获取自增主键并且回填到user.id-->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
@@ -58,6 +66,13 @@
     <update id="updateLastLoginAt">
         UPDATE `user`
         SET last_login_at = #{lastLoginAt}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 更新用户手机号  -->
+    <update id="updatePhone">
+        UPDATE `user`
+        SET phone_encrypted = #{phoneEncrypted},phone_hash = #{phoneHash}
         WHERE id = #{id} AND deleted = 0
     </update>
 

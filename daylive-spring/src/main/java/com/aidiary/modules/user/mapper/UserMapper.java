@@ -39,4 +39,19 @@ public interface UserMapper {
      * @return
      */
     void updateById(User user);
+
+    /**
+     * 按手机号哈希查用户
+     * @param phoneHash
+     */
+    User selectByPhoneHash(@Param("phoneHash") String phoneHash);
+
+    /**
+     * 绑定手机号
+     */
+    int updatePhone(
+            @Param("id") Long id,
+            @Param("phoneEncrypted") String phoneEncrypted,
+            @Param("phoneHash") String phoneHash
+    );
 }

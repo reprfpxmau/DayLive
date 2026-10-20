@@ -39,9 +39,9 @@ public class User {
     // 用户状态 0禁用 1正常
     private Integer status;
     // 创建时间
-    private LocalDateTime createAt;
+    private LocalDateTime createdAt;
     // 更新时间
-    private LocalDateTime updateAt;
+    private LocalDateTime updatedAt;
     // 软删除 0未删除 >0 为删除时间戳(秒)
     private Long deleted;
 }

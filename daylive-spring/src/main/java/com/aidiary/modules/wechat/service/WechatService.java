@@ -15,4 +15,9 @@ public interface WechatService {
      * 文本内容审核msgSecCheck
      */
     void checkText(String text);
+
+    /**
+     * 获取手机号
+     */
+    String getPhoneNumber(String code);
 }

@@ -1,6 +1,5 @@
 package com.aidiary.modules.user.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data

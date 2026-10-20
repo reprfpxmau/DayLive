@@ -1,11 +1,13 @@
 package com.aidiary.modules.user.controller;
 
 import com.aidiary.common.result.Result;
+import com.aidiary.modules.user.dto.BindPhoneDTO;
 import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.service.UserService;
+import com.aidiary.modules.user.vo.PhoneBindResultVO;
 import com.aidiary.modules.user.vo.UserInfoVO;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -28,5 +30,10 @@ public class UserController {
     public Result<Void> update(@RequestBody UserUpdateDTO dto){
         userService.updateUserInfo(dto);
         return Result.ok();
+    }
+
+    @PostMapping("/phone")
+    public Result<PhoneBindResultVO> bindPhone(@Valid @RequestBody BindPhoneDTO dto){
+        return Result.ok(userService.bindPhone(dto));
     }
 }
