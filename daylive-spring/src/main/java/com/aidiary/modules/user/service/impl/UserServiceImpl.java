@@ -5,6 +5,7 @@ import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.AESUtils;
 import com.aidiary.framework.constant.UserContext;
 import com.aidiary.modules.user.dto.BindPhoneDTO;
+import com.aidiary.modules.user.dto.OverviewVO;
 import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.entity.User;
@@ -150,6 +151,24 @@ public class UserServiceImpl implements UserService {
         Integer enabled = Boolean.TRUE.equals(dto.getEnabled()) ? 1 : 0;
         String remindTime = dto.getRemindTime();
         userMapper.updateRemind(userId,enabled,remindTime);
+    }
+
+    /**
+     * 获取用户概览信息
+     * @return OverviewVO
+     */
+    @Override
+    public OverviewVO getOverview() {
+        Long userId = UserContext.getUserId();
+        if (userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+        OverviewVO vo = new OverviewVO();
+        vo.setDiaryCount(userMapper.diaryCount(userId));
+        vo.setCurrentStreak(userMapper.currentStreak(userId));
+        vo.setTotalWordCount(userMapper.totalWordCount(userId));
+        vo.setMemoryCount(userMapper.memoryCount(userId));
+        return vo;
 
     }
 }

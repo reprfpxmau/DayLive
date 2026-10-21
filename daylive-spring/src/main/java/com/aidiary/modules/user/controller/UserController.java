@@ -2,6 +2,7 @@ package com.aidiary.modules.user.controller;
 
 import com.aidiary.common.result.Result;
 import com.aidiary.modules.user.dto.BindPhoneDTO;
+import com.aidiary.modules.user.dto.OverviewVO;
 import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.service.UserService;
@@ -47,5 +48,10 @@ public class UserController {
     public Result<Void> updateRemind(@Valid @RequestBody RemindUpdateDTO dto){
         userService.updateRemind(dto);
         return Result.ok();
+    }
+
+    @GetMapping("/stats/overview")
+    public Result<OverviewVO> getOverview(){
+        return Result.ok(userService.getOverview());
     }
 }

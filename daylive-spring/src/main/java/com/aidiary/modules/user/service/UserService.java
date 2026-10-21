@@ -1,6 +1,7 @@
 package com.aidiary.modules.user.service;
 
 import com.aidiary.modules.user.dto.BindPhoneDTO;
+import com.aidiary.modules.user.dto.OverviewVO;
 import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.vo.PhoneBindResultVO;
@@ -35,5 +36,10 @@ public interface UserService {
      * @param dto
      * */
     void updateRemind(RemindUpdateDTO dto);
+
+    /**
+     * 获取统计概览
+     * */
+    OverviewVO getOverview();
 
 }

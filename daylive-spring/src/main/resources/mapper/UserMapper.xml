@@ -82,4 +82,30 @@
         SET remind_enabled = #{remindEnabled},remind_time = #{remindTime}
         WHERE id = #{id} AND deleted = 0
     </update>
+
+    <!-- 统计概览模块  -->
+        <!-- 查询用户日记数量-->
+    <select id = "diaryCount" resultType = "int" > SELECT COUNT(*) FROM diary
+        WHERE user_id = #{userId} AND deleted = 0
+    </select >
+        <!-- 查询用户连续签到天数-->
+    <select id = "countStreak" resultType = "int" > SELECT COUNT(*)
+        FROM (
+        SELECT diary_date,
+        ROW_NUMBER() OVER (ORDER BY diary_date DESC) AS rn
+        FROM (SELECT DISTINCT diary_date FROM diary
+        WHERE user_id = #{userId} AND deleted = 0) d
+        ) t
+        CROSS JOIN (SELECT MAX(diary_date) AS latest
+        FROM diary WHERE user_id = #{userId} AND deleted = 0) l
+        WHERE DATEDIFF(l.latest, t.diary_date) = t.rn - 1
+    </select>
+        <!-- 查询用户总字数-->
+    <select id = "totalWordCount" resultType = "long" > SELECT COALESCE(SUM(word_count), 0) FROM diary
+        WHERE user_id = #{userId} AND deleted = 0
+    </select>
+        <!-- 查询用户记忆数量-->
+    <select id = "memoryCount" resultType = "int" > SELECT COUNT(*) FROM user_memory
+        WHERE user_id = #{userId} AND deleted = 0
+    </select>
 </mapper>

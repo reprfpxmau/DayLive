@@ -65,4 +65,29 @@ public interface UserMapper {
             @Param("remindEnabled") Integer remindEnabled,
             @Param("remindTime") String remindTime
     );
+
+    /**
+     * 统计日记数
+     * @param userId
+     * @return
+     */
+    long diaryCount(@Param("id") Long userId);
+    /**
+     * 统计连续记录天数
+     * @param userId
+     * @return
+     */
+    int currentStreak(@Param("id") Long userId);
+    /**
+     * 统计字数
+     * @param userId
+     * @return
+     */
+    long totalWordCount(@Param("id") Long userId);
+    /**
+     * 长期记忆条数
+     * @param userId
+     * @return
+     */
+    int memoryCount(@Param("id") Long userId);
 }
