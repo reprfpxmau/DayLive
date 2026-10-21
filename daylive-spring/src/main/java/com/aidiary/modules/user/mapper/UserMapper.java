@@ -1,6 +1,8 @@
 package com.aidiary.modules.user.mapper;
 
+import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.entity.User;
+import com.aidiary.modules.user.vo.RemindVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -53,5 +55,14 @@ public interface UserMapper {
             @Param("id") Long id,
             @Param("phoneEncrypted") String phoneEncrypted,
             @Param("phoneHash") String phoneHash
+    );
+
+    /**
+     * 更新提醒设置
+     * */
+    void updateRemind(
+            @Param("id") Long id,
+            @Param("remindEnabled") Integer remindEnabled,
+            @Param("remindTime") String remindTime
     );
 }

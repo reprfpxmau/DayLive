@@ -5,11 +5,13 @@ import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.AESUtils;
 import com.aidiary.framework.constant.UserContext;
 import com.aidiary.modules.user.dto.BindPhoneDTO;
+import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.entity.User;
 import com.aidiary.modules.user.mapper.UserMapper;
 import com.aidiary.modules.user.service.UserService;
 import com.aidiary.modules.user.vo.PhoneBindResultVO;
+import com.aidiary.modules.user.vo.RemindVO;
 import com.aidiary.modules.user.vo.UserInfoVO;
 import com.aidiary.modules.wechat.service.WechatService;
 import lombok.extern.slf4j.Slf4j;
@@ -108,4 +110,47 @@ public class UserServiceImpl implements UserService {
         userMapper.updatePhone(userId,encrypted,phoneHash);
         return PhoneBindResultVO.of(phone);
     }
+
+    /**
+     * 获取提醒信息
+     * @return RemindVO
+     */
+    @Override
+    public RemindVO getRemind() {
+        Long userId = UserContext.getUserId();
+        if (userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+        User user = userMapper.selectById(userId);
+        if(user == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED,"用户不存在或已注销");
+        }
+        RemindVO vo = RemindVO.builder()
+                .enabled(user.getRemindEnabled() != null && user.getRemindEnabled() == 1)
+                .remindTime(user.getRemindTime())
+                .build();
+        return vo;
+    }
+
+    /**
+     * 更新提醒设置
+     * @param dto
+     * */
+    @Override
+    public void updateRemind(RemindUpdateDTO dto) {
+        Long userId = UserContext.getUserId();
+        if (userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+
+        if (Boolean.TRUE.equals(dto.getEnabled()) && dto.getRemindTime() == null){
+            throw BusinessException.of(ResultCode.PARAM_ERROR,"提醒时间不能为空");
+        }
+
+        Integer enabled = Boolean.TRUE.equals(dto.getEnabled()) ? 1 : 0;
+        String remindTime = dto.getRemindTime();
+        userMapper.updateRemind(userId,enabled,remindTime);
+
+    }
 }
+

@@ -76,4 +76,10 @@
         WHERE id = #{id} AND deleted = 0
     </update>
 
+    <!-- 更新提醒设置  -->
+    <update id="updateRemind">
+        UPDATE `user`
+        SET remind_enabled = #{remindEnabled},remind_time = #{remindTime}
+        WHERE id = #{id} AND deleted = 0
+    </update>
 </mapper>
