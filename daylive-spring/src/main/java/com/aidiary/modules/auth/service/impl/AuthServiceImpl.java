@@ -14,6 +14,8 @@ import com.aidiary.modules.user.vo.UserInfoVO;
 import com.aidiary.modules.wechat.dto.WxLoginResultDTO;
 import com.aidiary.modules.wechat.service.WechatService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -99,10 +101,46 @@ public class AuthServiceImpl implements AuthService {
     /**
      * 登出
      * */
-    public void logout() {
+    public void logout(String accessToken) {
+        // 0.剥去Bearer Bearer表示接下里的字符串是一个Token
+        if(accessToken != null && accessToken.startsWith("Bearer "))
+            // 0.1 剥去Bearer
+            accessToken = accessToken.substring(7);
         // 1.将accesstoken加入黑名单
-
-
+        if (accessToken == null || accessToken.isEmpty()){
+            return;
+        }
+        Long userId = null;
+        // 2.从claims中获取用户ID
+        try {
+            // 2.1 解析正常 拿到uid和过期时间
+            Claims claims = jwtTokenUtils.parse(accessToken);
+            if (!jwtTokenUtils.TYPE_ACCESS.equals(jwtTokenUtils.getTokenType(claims))) {
+                return;
+            }
+            userId = jwtTokenUtils.getUserId(claims);
+            // 3.拉黑accessToken TTL=全局时间 - 当前剩余时间
+            long ttlSeconds = (claims.getExpiration().getTime() - System.currentTimeMillis()) / 1000;
+            if (ttlSeconds > 0) {
+                // 3.1 定义黑名单key并将key加入黑名单
+                String blackKey = RedisKeyConstants.formatKey(
+                        RedisKeyConstants.AUTH_TOKEN_BLACKLIST, accessToken);
+                redisTemplate.opsForValue().set(blackKey, "1", ttlSeconds, TimeUnit.SECONDS);
+            }
+        }catch (ExpiredJwtException e){
+            // 2.2 解析异常 拿不到uid 则从e.getClaims()中获取
+            userId = jwtTokenUtils.getUserId(e.getClaims());
+        }catch (JwtException e){
+            // 2.3 解析异常 token无效
+            return;
+        }
+        // 4.删除refresh_token
+        if(userId != null){
+            String refreshKey = RedisKeyConstants.formatKey(
+                    RedisKeyConstants.AUTH_REFRESH_TOKEN,userId);
+            redisTemplate.delete(refreshKey);
+            log.info("用户ID：{}，已登出", userId);
+        }
     }
 
     /**

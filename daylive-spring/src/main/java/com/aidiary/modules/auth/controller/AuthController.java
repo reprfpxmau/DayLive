@@ -6,12 +6,9 @@ import com.aidiary.modules.auth.dto.RefreshTokenDTO;
 import com.aidiary.modules.auth.service.AuthService;
 import com.aidiary.modules.auth.vo.TokenVO;
 import jakarta.validation.Valid;
+import lombok.Value;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -32,4 +29,11 @@ public class AuthController {
         return Result.ok(authService.refresh(dto));
     }
 
+    @PostMapping("/logout")
+    public Result<Void> logout(
+            @RequestHeader(value = "Authorization",required=false)
+                                   String authorization){
+        authService.logout(authorization);
+        return Result.ok();
+    }
 }
