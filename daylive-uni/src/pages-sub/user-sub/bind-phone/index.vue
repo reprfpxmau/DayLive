@@ -45,10 +45,7 @@
 			async onGetPhone(e) {
 				const detail = (e && e.detail) || {}
 				if (!detail.code) {
-					const msg = detail.errMsg || ''
-					if (msg.indexOf('deny') === -1 && msg.indexOf('cancel') === -1) {
-						uni.showToast({ title: '获取手机号失败，请重试', icon: 'none' })
-					}
+					this.handleAuthFail(detail)
 					return
 				}
 				uni.showLoading({ title: '绑定中', mask: true })
@@ -66,6 +63,40 @@
 					uni.hideLoading()
 					uni.showToast({ title: (err && err.message) || '绑定失败，请稍后重试', icon: 'none' })
 				}
+			},
+			/**
+			 * 未拿到 code 时的兜底：区分用户取消、能力未开通、基础库过低、其它异常
+			 * 微信仅在新版基础库返回 code，旧版只返回 encryptedData + iv，后端只认 code
+			 */
+			handleAuthFail(detail) {
+				const errMsg = detail.errMsg || ''
+				console.error('[getPhoneNumber]', detail)
+
+				// 用户主动取消 / 拒绝：静默返回
+				if (/deny|cancel/i.test(errMsg)) return
+
+				if (detail.encryptedData) {
+					return uni.showModal({
+						title: '微信版本过低',
+						content: '当前微信版本不支持手机号快速验证，请升级微信后重试。',
+						showCancel: false
+					})
+				}
+
+				// 常见于个人主体、未认证小程序，或未开通「手机号快速验证组件」
+				if (/no permission|access denied|not support|invalid appid/i.test(errMsg)) {
+					return uni.showModal({
+						title: '无法获取手机号',
+						content: '当前小程序未开通手机号快速验证能力（需非个人主体且已认证）。可稍后在设置中绑定。',
+						showCancel: false
+					})
+				}
+
+				uni.showModal({
+					title: '获取手机号失败',
+					content: errMsg || '微信未返回授权信息，请稍后重试。',
+					showCancel: false
+				})
 			},
 			back() {
 				uni.navigateBack()
