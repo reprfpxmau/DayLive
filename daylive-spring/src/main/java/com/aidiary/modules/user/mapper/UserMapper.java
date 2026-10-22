@@ -1,8 +1,6 @@
 package com.aidiary.modules.user.mapper;
 
-import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.entity.User;
-import com.aidiary.modules.user.vo.RemindVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

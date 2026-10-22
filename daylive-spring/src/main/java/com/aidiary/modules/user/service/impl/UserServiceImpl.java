@@ -5,7 +5,7 @@ import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.AESUtils;
 import com.aidiary.framework.constant.UserContext;
 import com.aidiary.modules.user.dto.BindPhoneDTO;
-import com.aidiary.modules.user.dto.OverviewVO;
+import com.aidiary.modules.user.vo.OverviewVO;
 import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.entity.User;

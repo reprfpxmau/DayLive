@@ -61,6 +61,7 @@ public enum ResultCode {
 
     // ---------- 系统与第三方 ----------
     SYSTEM_ERROR(50000, "服务器内部错误"),
+    INTERNAL_ERROR(50000, "内部错误"),
     AI_SERVICE_UNAVAILABLE(50001, "AI 服务不可用"),
     AI_RESPONSE_TIMEOUT(50002, "AI 响应超时"),
     ASR_FAILED(50003, "ASR 识别失败"),

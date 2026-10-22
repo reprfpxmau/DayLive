@@ -1,4 +1,4 @@
-package com.aidiary.modules.user.dto;
+package com.aidiary.modules.user.vo;
 
 import lombok.Data;
 

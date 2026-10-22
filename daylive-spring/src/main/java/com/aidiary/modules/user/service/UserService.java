@@ -1,7 +1,7 @@
 package com.aidiary.modules.user.service;
 
 import com.aidiary.modules.user.dto.BindPhoneDTO;
-import com.aidiary.modules.user.dto.OverviewVO;
+import com.aidiary.modules.user.vo.OverviewVO;
 import com.aidiary.modules.user.dto.RemindUpdateDTO;
 import com.aidiary.modules.user.dto.UserUpdateDTO;
 import com.aidiary.modules.user.vo.PhoneBindResultVO;
