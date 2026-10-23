@@ -85,11 +85,11 @@
 
     <!-- 统计概览模块  -->
         <!-- 查询用户日记数量-->
-    <select id = "diaryCount" resultType = "int" > SELECT COUNT(*) FROM diary
+    <select id = "diaryCount" resultType = "long" > SELECT COUNT(*) FROM diary
         WHERE user_id = #{userId} AND deleted = 0
     </select >
         <!-- 查询用户连续签到天数-->
-    <select id = "countStreak" resultType = "int" > SELECT COUNT(*)
+    <select id = "currentStreak" resultType = "int" > SELECT COUNT(*)
         FROM (
         SELECT diary_date,
         ROW_NUMBER() OVER (ORDER BY diary_date DESC) AS rn
