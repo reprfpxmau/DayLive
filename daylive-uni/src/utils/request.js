@@ -152,4 +152,4 @@ export function upload(o) {
 	})
 }
 
-export { handleError, messageOf }
+export { CLIENT_VERSION, handleError, messageOf }

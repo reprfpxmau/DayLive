@@ -78,6 +78,10 @@
 	font-size: 28rpx;
 	color: var(--ink-2);
 }
+.row__value--off {
+	color: var(--ink-3);
+	opacity: .6;
+}
 .row__chev {
 	width: 26rpx;
 	height: 26rpx;

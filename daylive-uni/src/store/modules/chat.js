@@ -18,6 +18,17 @@ function isSameMsg(m, id) {
 	return m && (m.id === id || m.msgId === id)
 }
 
+/** 服务端字段 → 组件字段：assistant→ai、生成状态过滤占位、时间格式化 */
+function normalizeMessage(m) {
+	return {
+		id: m.id,
+		msgId: m.id,
+		role: m.role === 'assistant' ? 'ai' : m.role === 'system' ? 'ai' : 'user',
+		content: m.content || '',
+		time: m.createdAt ? m.createdAt.slice(11, 16) : ''
+	}
+}
+
 export const useChatStore = defineStore('chat', {
 	state: () => ({
 		list: [],
@@ -39,11 +50,17 @@ export const useChatStore = defineStore('chat', {
 			this.list = (data && data.messages) || []
 			return data
 		},
-		/** 按日期加载历史消息 */
+		/** 按日期加载历史消息（文档参数名为 belongDate） */
 		async loadMessages(date) {
-			const data = await chatApi.getMessages({ date: date || this.belongDate })
-			this.list = (data && data.list) || data || []
+			const data = await chatApi.getMessages({ belongDate: date || this.belongDate, pageNum: 1, pageSize: 20 })
+			const list = (data && data.list) || data || []
+			this.list = (Array.isArray(list) ? list : []).map(normalizeMessage).reverse()
 			return this.list
+		},
+		/** 历史时间线列表（只返回归属日期早于今天的会话） */
+		async loadSessions(params) {
+			const data = await chatApi.getSessions(params || { pageNum: 1, pageSize: 20 })
+			return (data && data.list) || []
 		},
 		/**
 		 * 发送消息（SSE 流式）

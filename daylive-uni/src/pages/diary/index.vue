@@ -1,9 +1,10 @@
 <template>
-	<view class="dl-page dl-tab-page">
+	<view class="dl-page dl-flex-page">
 		<NavBar title="日记" />
 
+		<scroll-view class="dl-scroll" scroll-y>
 		<!-- 日历 / 时间线 切换 -->
-		<view class="dl-pad">
+		<view class="dl-pad dl-tab-page">
 			<view class="seg">
 				<view class="seg__item" :class="{ 'seg__item--on': mode === 'calendar' }" @tap="mode = 'calendar'">
 					<text class="seg__t">日历</text>
@@ -71,6 +72,7 @@
 				</view>
 			</template>
 		</view>
+		</scroll-view>
 	</view>
 </template>
 

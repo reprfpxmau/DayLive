@@ -4,7 +4,7 @@
 		<view class="nav__fixed" :style="{ background: bg }">
 			<view :style="{ height: statusBarHeight + 'px' }"></view>
 			<view class="nav__bar" :style="{ height: barHeight + 'px' }">
-				<view class="nav__main" :class="{ 'nav__main--left': align === 'left' }">
+				<view class="nav__main" :class="{ 'nav__main--left': align === 'left', 'nav__main--center': align === 'center' }">
 					<slot>
 						<text class="nav__title" :style="{ color: color }">{{ title }}</text>
 					</slot>

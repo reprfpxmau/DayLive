@@ -17,6 +17,18 @@ view, text, button, input, textarea, scroll-view {
 .dl-tab-page {
 	padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
 }
+/* 固定头部布局：页面自身不滚动，只有下方 scroll-view 滚动，避免顶部随页面滑动 */
+.dl-flex-page {
+	height: 100vh;
+	display: flex;
+	flex-direction: column;
+	padding-bottom: 0;
+	overflow: hidden;
+}
+.dl-scroll {
+	flex: 1;
+	min-height: 0;
+}
 .dl-pad {
 	padding-left: var(--pad);
 	padding-right: var(--pad);

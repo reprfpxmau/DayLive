@@ -10,6 +10,7 @@
 	flex-direction: row;
 	align-items: center;
 	padding-left: 32rpx;
+	position: relative;
 }
 .nav__main {
 	flex: 1;
@@ -20,6 +21,16 @@
 }
 .nav__main--left {
 	justify-content: flex-start;
+}
+/* 居中标题：脱离右侧胶囊占位与左侧内边距，按整条宽度真正居中 */
+.nav__main--center {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	justify-content: center;
+	pointer-events: none;
 }
 .nav__title {
 	font-size: 34rpx;

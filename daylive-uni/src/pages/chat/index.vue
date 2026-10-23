@@ -15,13 +15,13 @@
 			</view>
 		</NavBar>
 
-		<!-- 日期入口：一天一条时间线，可回看昨天 / 更早（只读） -->
+		<!-- 日期入口：一天一条时间线，可回看更早（只读） -->
 		<view class="daybar">
-			<view class="daybar__side" @tap="browseHistory('9月20日 周六')">
-				<text class="daybar__side-t">9月20日</text>
+			<view class="daybar__side" @tap="browseHistory">
+				<text class="daybar__side-t">{{ prevLabel }}</text>
 			</view>
 			<view class="daybar__now">
-				<text class="daybar__now-t">今天 · 9月21日</text>
+				<text class="daybar__now-t">{{ todayLabel }}</text>
 			</view>
 			<view class="daybar__side daybar__side--right" @tap="resetContext">
 				<image class="daybar__reset" src="/static/icons/icon-reset.png" mode="aspectFit" />
@@ -76,6 +76,17 @@
 	import ChatMessage from '@/components/chat/ChatMessage.vue'
 	import ChatInput from '@/components/chat/ChatInput.vue'
 	import { GUIDE_QUESTIONS } from '@/config/constants.js'
+	import * as chatApi from '@/api/chat'
+
+	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+	const DIARY_STATUS = { 0: '生成中', 1: '已生成', 2: '生成失败', 3: '需重算' }
+
+	/** YYYY-MM-DD → M月D日 周X */
+	function prettyDate(date) {
+		if (!date) return ''
+		const d = new Date(`${date}T00:00:00`)
+		return `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]}`
+	}
 
 	export default {
 		components: { NavBar, CloudMascot, ChatMessage, ChatInput },
@@ -88,38 +99,45 @@
 				guides: GUIDE_QUESTIONS,
 				quickReplies: ['聊聊工作上的事', '说说今天的情绪', '分享今天的开心事'],
 				timer: null,
-				messages: [
-					{
-						id: 1,
-						role: 'ai',
-						time: '09:18',
-						content: '你好呀！我是你的 AI 小暖～\n今天过得怎么样？遇到了什么有趣的事，或者有什么烦恼想找个人说说？我会认真听，再慢慢帮你梳理成日记。'
-					},
-					{
-						id: 2,
-						role: 'user',
-						time: '09:20',
-						content: '我想和你说说今天发生的事情'
-					},
-					{
-						id: 3,
-						role: 'ai',
-						time: '09:20',
-						content: '我在听。今天感觉你有点累，是工作上的排期压得紧吗？先跟我说说最让你费心的那件事吧。'
-					}
-				]
+				belongDate: '',
+				messageCount: 0,
+				messages: []
 			}
 		},
 		computed: {
+			todayLabel() {
+				return this.belongDate ? `今天 · ${prettyDate(this.belongDate)}` : '今天'
+			},
+			prevLabel() {
+				if (!this.belongDate) return '历史'
+				const d = new Date(`${this.belongDate}T00:00:00`)
+				d.setDate(d.getDate() - 1)
+				const p = (n) => (n < 10 ? '0' + n : '' + n)
+				return `${d.getMonth() + 1}月${d.getDate()}日`
+			},
 			showQuick() {
 				const last = this.messages[this.messages.length - 1]
 				return !!last && last.role === 'ai' && !last.streaming
 			}
 		},
+		onShow() {
+			this.loadToday()
+		},
 		onUnload() {
 			clearInterval(this.timer)
 		},
 		methods: {
+			/** 今日时间线：拿服务端的归属日期与消息数 */
+			async loadToday() {
+				try {
+					const data = await chatApi.getToday()
+					if (!data) return
+					this.belongDate = data.belongDate || this.belongDate
+					this.messageCount = data.messageCount || 0
+				} catch (e) {
+					/* 未登录时静默，页面保持空状态 */
+				}
+			},
 			now() {
 				const d = new Date()
 				const p = (n) => (n < 10 ? '0' + n : '' + n)
@@ -187,8 +205,33 @@
 					}
 				})
 			},
-			browseHistory(date) {
-				uni.showToast({ title: `${date} 的时间线（只读）`, icon: 'none' })
+			/** 历史时间线：拉服务端会话列表，选中查看当天概况（只读） */
+			async browseHistory() {
+				uni.showLoading({ title: '加载中', mask: true })
+				try {
+					const data = await chatApi.getSessions({ pageNum: 1, pageSize: 20 })
+					const list = (data && data.list) || []
+					uni.hideLoading()
+					if (!list.length) {
+						return uni.showToast({ title: '还没有更早的记录', icon: 'none' })
+					}
+					uni.showActionSheet({
+						itemList: list.slice(0, 6).map((s) => `${prettyDate(s.belongDate)} · ${s.messageCount || 0} 条`),
+						success: (res) => {
+							const s = list[res.tapIndex]
+							uni.showModal({
+								title: prettyDate(s.belongDate),
+								content: `消息 ${s.messageCount || 0} 条 · 日记${DIARY_STATUS[s.diaryStatus] || '未知'}`,
+								showCancel: false,
+								confirmText: '知道了',
+								confirmColor: '#E0B22E'
+							})
+						}
+					})
+				} catch (e) {
+					uni.hideLoading()
+					uni.showToast({ title: (e && e.message) || '历史记录加载失败', icon: 'none' })
+				}
 			},
 			onVoice() {
 				uni.showToast({ title: '长按开始语音输入', icon: 'none' })
