@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Mapper
 public interface ChatSessionMapper {
@@ -18,4 +19,11 @@ public interface ChatSessionMapper {
      * 插入今日时间线
      */
     int insert(ChatSessionDTO dto);
+
+    /**
+     * 获取历史会话
+     * */
+    List<ChatTodayVO> selectHistory(
+            @Param("userId") Long userId,
+            @Param("belongDate") LocalDate belongDate);
 }

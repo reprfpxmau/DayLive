@@ -24,8 +24,28 @@
                     ),0) AS summary_status
         FROM chat_session cs
         WHERE cs.user_id = #{userId}
-        AND cs.diary_date = #{belongDate} AND cs.deleted = 0
+        AND cs.diary_date = #{belongDate}
+        AND cs.deleted = 0
         LIMIT 1
+    </select>
+
+    <select id="selectHistory" resultType="com.aidiary.chat.vo.ChatTodayVO">
+    SELECT
+        cs.id AS session_id,
+        cs.diary_date AS belong_date,
+        cs.message_count AS message_count,
+        cs.created_at AS created_at,
+        COALESCE(d.status,0) AS diary_status,
+        0 AS summary_status
+    FROM chat_session cs
+    LEFT JOIN diary d
+        ON d.user_id = cs.user_id
+        AND d.diary_date = cs.diary_date
+        AND d.deleted = 0
+    WHERE cs.user_id = #{userId}
+    AND cs.diary_date &lt; #{belongDate}
+    AND cs.deleted = 0
+    ORDER BY cs.diary_date DESC
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty ="id">
