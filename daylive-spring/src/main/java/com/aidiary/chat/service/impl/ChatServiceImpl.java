@@ -1,6 +1,11 @@
 package com.aidiary.chat.service.impl;
 
+import com.aidiary.ai.service.AiProxyService;
 import com.aidiary.chat.dto.ChatSessionDTO;
+import com.aidiary.chat.dto.request.ChatSendRequest;
+import com.aidiary.chat.dto.request.ChatStreamRequest;
+import com.aidiary.chat.entity.ChatMessage;
+import com.aidiary.chat.mapper.ChatMessageMapper;
 import com.aidiary.chat.mapper.ChatSessionMapper;
 import com.aidiary.chat.service.ChatService;
 import com.aidiary.chat.vo.ChatTodayVO;
@@ -15,10 +20,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -26,6 +35,11 @@ public class ChatServiceImpl implements ChatService {
 
     @Autowired
     private ChatSessionMapper chatSessionMapper;
+    @Autowired
+    private ChatMessageMapper chatMessageMapper;
+    @Autowired
+    private AiProxyService aiProxyService;
+
 
     /**
      * 今日时间线
@@ -84,4 +98,112 @@ public class ChatServiceImpl implements ChatService {
         vo.setList(page.getList());
         return vo;
     }
+
+    /**
+     * 发送消息到AI服务端
+     * */
+    @Override
+    public void sendMessage(ChatSendRequest req, SseEmitter emitter){
+        Long userId = UserContext.getUserId();
+        if (userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+        // 1.复用getToday方法获取/创建今日会话
+        ChatTodayVO today = getToday();
+        Long sessionId = today.getSessionId();
+        LocalDate belongDate = today.getBelongDate();
+
+        // 2.查询历史消息构建上下文消息
+        List<ChatStreamRequest.ChatMessage> history = buildContext(sessionId);
+        // 3.保存用户消息
+        saveUserMessage(req, userId, sessionId, belongDate);
+
+        // 4.组装发给Python的请求
+        ChatStreamRequest pyReq = new ChatStreamRequest();
+        pyReq.setUserId(userId);
+        pyReq.setTurnId(req.getTurnId());
+        pyReq.setContent(req.getContent());
+        pyReq.setMessages(history);
+
+        // 5.AI消息ID的生成，提供给meta使用
+        String aiMsgId = UUID.randomUUID().toString().replace("-", "");
+
+        // 6.转发调用AI服务端 落库 + 更新统计
+        aiProxyService.chatStream(
+                pyReq,
+                emitter,
+                aiMsgId,
+                sessionId,
+                belongDate,
+                (fullText,tokens) -> {
+                    saveAiMessage(aiMsgId,sessionId,userId,belongDate,
+                            req.getTurnId(),fullText,tokens);
+                    chatSessionMapper.updateStats(sessionId,2,LocalDateTime.now());
+                });
+    }
+
+    /**
+     * 根据会话ID构建上下文消息
+     * 最近20条
+     * */
+    private List<ChatStreamRequest.ChatMessage> buildContext(Long sessionId){
+        List<ChatMessage> rows = chatMessageMapper.selectRecent(sessionId,20);
+        Collections.reverse(rows); // 反转
+
+        List<ChatStreamRequest.ChatMessage> list = new ArrayList<>(rows.size());
+        for (ChatMessage row : rows){
+            if(!"user".equals(row.getRole()) && !"assistant".equals(row.getRole())){
+                continue;
+            }
+            ChatStreamRequest.ChatMessage m = new ChatStreamRequest.ChatMessage();
+            m.setRole(row.getRole());
+            m.setContent(row.getContent());
+            list.add(m);
+        }
+        return list;
+    }
+
+    /**
+     * 用户消息保存
+     * */
+    private void saveUserMessage(ChatSendRequest req,Long userId,
+                                 Long sessionId,LocalDate belongDate){
+        ChatMessage msg = ChatMessage.builder()
+                .msgId(req.getMsgId())
+                .sessionId(sessionId)
+                .userId(userId)
+                .belongDate(belongDate)
+                .role("user")
+                .content(req.getContent())
+                .messageType(req.getMessageType())
+                .mediaUrl(req.getMediaUrl())
+                .turnId(req.getTurnId())
+                .build();
+        try {
+            chatMessageMapper.insert(msg);
+        } catch (DuplicateKeyException e){
+            log.info("消息重复提交，已忽略，msgId={}",req.getMsgId());
+        }
+    }
+
+    /**
+     * AI消息保存
+     * */
+    private void saveAiMessage(String aiMsgId,Long sessionId,Long userId,
+                               LocalDate belongDate,String turnId,
+                               String content,Integer tokens){
+        ChatMessage msg = ChatMessage.builder()
+                .msgId(aiMsgId)
+                .sessionId(sessionId)
+                .userId(userId)
+                .belongDate(belongDate)
+                .role("assistant")
+                .content(content)
+                .messageType("text")
+                .turnId(turnId)
+                .tokens(tokens)
+                .build();
+        chatMessageMapper.insert(msg);
+    }
+
 }

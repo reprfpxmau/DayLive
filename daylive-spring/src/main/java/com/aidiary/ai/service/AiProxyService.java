@@ -3,6 +3,9 @@ package com.aidiary.ai.service;
 import com.aidiary.chat.dto.request.ChatStreamRequest;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.time.LocalDate;
+import java.util.function.BiConsumer;
+
 /**
  * AI 代理服务：Java → Python AI 网关
  *
@@ -22,7 +25,12 @@ public interface AiProxyService {
      * @param request 流式对话请求
      * @param emitter MVC SseEmitter，由 Controller 实例化后传入
      */
-    void chatStream(ChatStreamRequest request, SseEmitter emitter);
+    void chatStream(ChatStreamRequest request,
+                    SseEmitter emitter,
+                    String msgId,
+                    Long sessionId,
+                    LocalDate belongDate,
+                    BiConsumer<String,Integer> onComplete);
 
     /**
      * 非流式调用：事件提取 / 记忆提取等批量任务用，阻塞返回结果

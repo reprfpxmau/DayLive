@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aidiary.chat.mapper.ChatMessageMapper">
+
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO chat_message
+            (msg_id,session_id,user_id,belong_date,role,content,message_type,media_url,turn_id,tokens)
+        VALUES
+            (#{msgId},#{sessionId},#{userId},#{belongDate},#{role},#{content},#{messageType},#{mediaUrl,jdbcType=VARCHAR},#{turnId},#{tokens,jdbcType=INTEGER})
+    </insert>
+
+    <select id="selectRecent" resultType="com.aidiary.chat.entity.ChatMessage">
+        SELECT
+            id, msg_id, session_id, user_id, belong_date, role, content,
+            message_type, media_url, turn_id, tokens, created_at
+        FROM chat_message
+        WHERE session_id = #{sessionId}
+        AND deleted = 0
+        AND content IS NOT NULL
+        AND content != ''
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

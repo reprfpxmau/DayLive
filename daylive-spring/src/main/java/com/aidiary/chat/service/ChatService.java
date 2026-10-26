@@ -1,7 +1,9 @@
 package com.aidiary.chat.service;
 
+import com.aidiary.chat.dto.request.ChatSendRequest;
 import com.aidiary.chat.vo.ChatTodayVO;
 import com.aidiary.chat.vo.SessionPageVO;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 public interface ChatService {
     /**
@@ -17,4 +19,9 @@ public interface ChatService {
      * @return List<ChatTodayVO>
      * */
     SessionPageVO getHistory (int pageNum, int pageSize) ;
+
+    /**
+     * 发送消息到AI服务端
+     * */
+    void sendMessage(ChatSendRequest req, SseEmitter emitter);
 }

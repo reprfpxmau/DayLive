@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Mapper
@@ -26,4 +27,9 @@ public interface ChatSessionMapper {
     List<ChatTodayVO> selectHistory(
             @Param("userId") Long userId,
             @Param("belongDate") LocalDate belongDate);
+
+    /** 流结束后累加消息数、刷新最后消息时间 */
+    int updateStats(@Param("sessionId") Long sessionId,
+                    @Param("delta") int delta,
+                    @Param("lastMessageAt") LocalDateTime lastMessageAt);
 }

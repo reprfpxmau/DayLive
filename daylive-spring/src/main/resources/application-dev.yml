@@ -63,7 +63,7 @@ ai:
     base-url: http://localhost:8081
     api-key: dev-key-123        # 对应 Python 侧 internal_api_key
     connect-timeout: 5s
-    read-timeout: 120s          # SSE 流式长连接，读超时要给足
+    read-timeout: 310s          # SSE 流式长连接，读超时要给足
 
 logging:
   level:

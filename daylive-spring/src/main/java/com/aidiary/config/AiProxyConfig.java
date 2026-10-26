@@ -19,12 +19,14 @@ public class AiProxyConfig {
     @Value("${ai.proxy.api-key:dev-key-123}")
     private String aiProxyApiKey;
 
+    @Value("${ai.proxy.read-timeout:310s}")
+    private Duration responseTimeout;
     @Bean
     public WebClient aiWebClient() {
 
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5000)
-                .responseTimeout(Duration.ofSeconds(120));
+                .responseTimeout(Duration.ofSeconds(310)); // 310s超时
 
         return WebClient.builder()
                 .baseUrl(aiProxyBaseUrl)
