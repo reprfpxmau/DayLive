@@ -24,7 +24,7 @@ export function finishText(reason) {
  */
 export function createDeltaAccumulator() {
 	let content = ''
-	let lastSeq = 0
+	let lastSeq = -1 // seq 从 0 开始，初值必须小于 0，否则首帧会被判为「重放」丢掉
 	let dropped = 0
 	return {
 		/** @returns {string} 当前完整文本 */

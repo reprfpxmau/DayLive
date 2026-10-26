@@ -147,7 +147,15 @@ export function sse(o) {
 	}
 
 	const feed = (chunk) => {
-		const bytes = pending.concat(Array.prototype.slice.call(chunk))
+		if (!chunk) return
+		// wx.onChunkReceived 给的是 ArrayBuffer，直接 slice 会得到空数组，必须先转成 Uint8Array
+		const bytes0 =
+			typeof ArrayBuffer !== 'undefined' && chunk instanceof ArrayBuffer
+				? new Uint8Array(chunk)
+				: chunk.buffer instanceof ArrayBuffer && chunk.byteLength !== undefined
+					? new Uint8Array(chunk.buffer, chunk.byteOffset || 0, chunk.byteLength)
+					: chunk
+		const bytes = pending.concat(Array.prototype.slice.call(bytes0))
 		const cut = completeEnd(bytes)
 		pending = bytes.slice(cut)
 		text += decode(bytes.slice(0, cut)).replace(/\r/g, '')
@@ -167,10 +175,19 @@ export function sse(o) {
 			},
 			getToken() ? { Authorization: 'Bearer ' + getToken() } : {}
 		),
-		success: () => {
+		success: (res) => {
 			if (pending.length) {
 				text += decode(pending)
 				pending = []
+				drain()
+			}
+			// 部分环境不派发 onChunkReceived（整段响应直接落在 res.data），此处兜底解析
+			if (frameCount === 0 && res && res.data) {
+				if (typeof res.data === 'string') {
+					text += res.data.replace(/\r/g, '')
+				} else if (typeof res.data.byteLength === 'number') {
+					text += decode(res.data)
+				}
 				drain()
 			}
 			// 流开始前的失败：服务端仍按统一 JSON 返回（大纲 6 例外说明）

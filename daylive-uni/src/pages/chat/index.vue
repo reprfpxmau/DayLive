@@ -77,6 +77,8 @@
 	import ChatInput from '@/components/chat/ChatInput.vue'
 	import { GUIDE_QUESTIONS } from '@/config/constants.js'
 	import * as chatApi from '@/api/chat'
+	import { createDeltaAccumulator } from '@/utils/ai'
+	import { useUserStore } from '@/store/modules/user'
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 	const DIARY_STATUS = { 0: '生成中', 1: '已生成', 2: '生成失败', 3: '需重算' }
@@ -98,7 +100,7 @@
 				seq: 0,
 				guides: GUIDE_QUESTIONS,
 				quickReplies: ['聊聊工作上的事', '说说今天的情绪', '分享今天的开心事'],
-				timer: null,
+				task: null,
 				belongDate: '',
 				messageCount: 0,
 				messages: []
@@ -121,12 +123,19 @@
 			}
 		},
 		onShow() {
-			this.loadToday()
+			this.refresh()
 		},
 		onUnload() {
-			clearInterval(this.timer)
+			// 离开页面时终止未完成的流，避免连接泄漏
+			if (this.task && !this.task.isFinished()) this.task.abort()
+			this.task = null
 		},
 		methods: {
+			/** 进入页面 / 切回 tab 时，先用今日时间线定位归属日期，再拉当天消息 */
+			async refresh() {
+				await this.loadToday()
+				await this.loadMessages()
+			},
 			/** 今日时间线：拿服务端的归属日期与消息数 */
 			async loadToday() {
 				try {
@@ -138,51 +147,118 @@
 					/* 未登录时静默，页面保持空状态 */
 				}
 			},
+			/**
+			 * 当天消息列表（GET /api/chat/messages）
+			 * 文档按时间倒序返回，这里反转成聊天流顺序；接口未部署时静默保留本地消息
+			 */
+			async loadMessages() {
+				if (!useUserStore().isLogin) return
+				try {
+					const data = await chatApi.getMessages({
+						belongDate: this.belongDate,
+						pageNum: 1,
+						pageSize: 20
+					})
+					const list = (data && data.list) || (Array.isArray(data) ? data : [])
+					if (!list.length) return
+					this.messages = list
+						.filter((m) => m.role === 'user' || m.role === 'assistant')
+						.slice()
+						.reverse()
+						.map((m) => ({
+							id: m.id,
+							msgId: m.id,
+							role: m.role === 'assistant' ? 'ai' : 'user',
+							content: m.content || m.asrText || '',
+							time: m.createdAt ? String(m.createdAt).slice(11, 16) : '',
+							streaming: m.generateStatus === 0
+						}))
+					this.touch()
+				} catch (e) {
+					/* 消息列表接口未上线（404）时不要清空已有消息 */
+				}
+			},
 			now() {
 				const d = new Date()
 				const p = (n) => (n < 10 ? '0' + n : '' + n)
 				return `${p(d.getHours())}:${p(d.getMinutes())}`
 			},
+			/** 客户端消息 / 轮次 id：时间戳 + 随机串，满足后端非空校验 */
+			uid() {
+				return Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+			},
 			onSend(text) {
 				if (this.typing) return
-				this.seq += 1
-				this.messages.push({ id: `u${this.seq}`, role: 'user', content: text, time: this.now() })
-				this.draft = ''
-				this.stream(this.replyFor(text))
-			},
-			/** 本地模拟流式返回（真实项目由 utils/stream.js 解析 SSE 分片） */
-			stream(full) {
-				this.seq += 1
-				const msg = { id: `a${this.seq}`, role: 'ai', content: '', time: this.now(), streaming: true }
-				this.messages.push(msg)
+				const content = String(text || '').trim()
+				if (!content) return
+				if (!useUserStore().isLogin) {
+					return uni.navigateTo({ url: '/pages/login/index' })
+				}
 				this.typing = true
-				let i = 0
-				clearInterval(this.timer)
-				this.timer = setInterval(() => {
-					i += 2
-					msg.content = full.slice(0, i)
-					this.touch()
-					if (i >= full.length) {
-						msg.content = full
-						msg.streaming = false
-						this.typing = false
-						clearInterval(this.timer)
-						this.touch()
-					}
-				}, 60)
+				this.seq += 1
+				this.messages.push({ id: `u${this.seq}`, role: 'user', content, time: this.now() })
+				this.draft = ''
+				this.touch()
+				this.streamReply(content)
 			},
-			/** 关键字匹配 → 演示 AI 回复与日记提取口吻 */
-			replyFor(text) {
-				if (/累|压力|烦|焦虑|难过/.test(text)) {
-					return '听起来今天确实不容易。能跟我说说，是哪件事最占心力吗？我会把它记下来，过段时间再回头看，也许就没那么沉了。'
-				}
-				if (/开心|高兴|好吃|朋友|聚会/.test(text)) {
-					return '真好呀！这种暖乎乎的瞬间最值得存下来。还有别的细节吗？比如当时谁在场、说了什么让你笑出来的话。'
-				}
-				if (/工作|项目|加班|会议/.test(text)) {
-					return '工作的部分我先记下了。你希望把它作为「待跟进」的事，还是当成今天的一个小进展来记录？'
-				}
-				return '我记住啦。你说的这段会归进今天的日记，等晚上我再帮你整理成一篇完整的记录。'
+			/** 真实 SSE：meta → 建 AI 占位；delta → 按 seq 拼增量；done → 收尾 */
+			streamReply(content) {
+				const msgId = this.uid()
+				const turnId = this.uid()
+				const acc = createDeltaAccumulator()
+				// 必须通过数组下标改内容：闭包里直接改原始对象不会触发 Vue3 响应式
+				let aiIndex = -1
+				this.task = chatApi.sendMessage(
+					{ msgId, turnId, content, messageType: 'text' },
+					{
+						onMeta: (meta) => {
+							if (meta.belongDate) this.belongDate = meta.belongDate
+							aiIndex = this.messages.length
+							this.messages.push({
+								id: meta.msgId || msgId,
+								role: 'ai',
+								content: '',
+								time: this.now(),
+								streaming: true
+							})
+							this.touch()
+						},
+						onDelta: (delta) => {
+							acc.push(delta)
+							if (aiIndex > -1) {
+								this.messages[aiIndex].content = acc.content
+								this.touch()
+							}
+						},
+						onDone: () => {
+							this.typing = false
+							if (aiIndex > -1) this.messages[aiIndex].streaming = false
+							// 生成完成后回读一次，用服务端 id / 内容对齐本地消息
+							this.refresh()
+							this.touch()
+						},
+						onError: (err) => {
+							this.typing = false
+							if (aiIndex > -1) {
+								if (this.messages[aiIndex].content) {
+									this.messages[aiIndex].streaming = false
+								} else {
+									this.messages.splice(aiIndex, 1)
+									aiIndex = -1
+								}
+							}
+							this.touch()
+							uni.showToast({ title: (err && err.message) || 'AI 暂时无法回复', icon: 'none' })
+						},
+						onFinish: () => {
+							this.typing = false
+							this.task = null
+							if (aiIndex > -1 && this.messages[aiIndex]) {
+								this.messages[aiIndex].streaming = false
+							}
+						}
+					}
+				)
 			},
 			touch() {
 				this.anchor = ''
@@ -198,7 +274,8 @@
 					confirmColor: '#E0B22E',
 					success: (res) => {
 						if (!res.confirm) return
-						clearInterval(this.timer)
+						if (this.task && !this.task.isFinished()) this.task.abort()
+						this.task = null
 						this.typing = false
 						this.messages = []
 						this.touch()
