@@ -22,10 +22,10 @@ function isSameMsg(m, id) {
 function normalizeMessage(m) {
 	return {
 		id: m.id,
-		msgId: m.id,
+		msgId: m.msgId || m.id,
 		role: m.role === 'assistant' ? 'ai' : m.role === 'system' ? 'ai' : 'user',
-		content: m.content || '',
-		time: m.createdAt ? m.createdAt.slice(11, 16) : ''
+		content: m.content || m.asrText || '',
+		time: m.createdAt ? String(m.createdAt).slice(11, 16) : ''
 	}
 }
 

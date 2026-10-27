@@ -167,15 +167,37 @@
 						.reverse()
 						.map((m) => ({
 							id: m.id,
-							msgId: m.id,
+							msgId: m.msgId || m.id,
 							role: m.role === 'assistant' ? 'ai' : 'user',
 							content: m.content || m.asrText || '',
 							time: m.createdAt ? String(m.createdAt).slice(11, 16) : '',
 							streaming: m.generateStatus === 0
 						}))
 					this.touch()
+					// 生成中的消息用详情接口补全（断流续传 / ASR 结果轮询）
+					this.messages.filter((m) => m.streaming).forEach((m) => this.fetchDetail(m.msgId))
 				} catch (e) {
-					/* 消息列表接口未上线（404）时不要清空已有消息 */
+					/* 拉取失败时保留当前页面已有消息，不清空 */
+				}
+			},
+			/**
+			 * 消息详情（GET /api/chat/messages/{msgId}）
+			 * 用于断流续传：连接中断或页面重进时补齐 AI 内容
+			 * @param {string} msgId 服务端返回的 msgId
+			 * @param {boolean} [retry] 服务端可能尚未落库，允许重试一次
+			 */
+			async fetchDetail(msgId, retry) {
+				if (!msgId) return
+				try {
+					const d = await chatApi.getMessage(msgId)
+					if (!d) return
+					const idx = this.messages.findIndex((m) => m.msgId === msgId)
+					if (idx === -1) return
+					this.messages[idx].content = d.content || d.asrText || this.messages[idx].content
+					this.messages[idx].streaming = d.generateStatus === 0
+					this.touch()
+				} catch (e) {
+					if (retry) setTimeout(() => this.fetchDetail(msgId, false), 1500)
 				}
 			},
 			now() {
@@ -208,6 +230,7 @@
 				const acc = createDeltaAccumulator()
 				// 必须通过数组下标改内容：闭包里直接改原始对象不会触发 Vue3 响应式
 				let aiIndex = -1
+				let doneReceived = false
 				this.task = chatApi.sendMessage(
 					{ msgId, turnId, content, messageType: 'text' },
 					{
@@ -216,6 +239,7 @@
 							aiIndex = this.messages.length
 							this.messages.push({
 								id: meta.msgId || msgId,
+								msgId: meta.msgId || msgId,
 								role: 'ai',
 								content: '',
 								time: this.now(),
@@ -231,6 +255,7 @@
 							}
 						},
 						onDone: () => {
+							doneReceived = true
 							this.typing = false
 							if (aiIndex > -1) this.messages[aiIndex].streaming = false
 							// 生成完成后回读一次，用服务端 id / 内容对齐本地消息
@@ -254,7 +279,10 @@
 							this.typing = false
 							this.task = null
 							if (aiIndex > -1 && this.messages[aiIndex]) {
-								this.messages[aiIndex].streaming = false
+								const m = this.messages[aiIndex]
+								m.streaming = false
+								// 未收到 done（断流 / 超时）：用详情接口补回服务端已保存的内容
+								if (!doneReceived && m.msgId) this.fetchDetail(m.msgId, true)
 							}
 						}
 					}
