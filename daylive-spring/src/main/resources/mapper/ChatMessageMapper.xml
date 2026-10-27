@@ -26,12 +26,23 @@
 
     <select id="selectPageByDate" resultType="com.aidiary.chat.entity.ChatMessage">
         SELECT id,msg_id,session_id,user_id,belong_date,role,content,
-            message_type,media_url,media_duration,turn_id,tokens
+        message_type,media_url,media_duration,turn_id,tokens,
+        audit_status, aigc_marked, exclude_from_diary, created_at
         FROM chat_message
         WHERE user_id = #{userId}
             AND belong_date = #{belongDate}
             AND deleted = 0
         ORDER BY id DESC
 
+    </select>
+    <select id="selectByMsgId" resultType="com.aidiary.chat.entity.ChatMessage">
+        SELECT id,msg_id,session_id,user_id,belong_date,role,content,
+            message_type,media_url,media_duration,turn_id,tokens,
+            audit_status, aigc_marked, exclude_from_diary, created_at
+        FROM chat_message
+        WHERE user_id = #{userId}
+            AND msg_id = #{msgId}
+            AND deleted = 0
+        LIMIT 1
     </select>
 </mapper>

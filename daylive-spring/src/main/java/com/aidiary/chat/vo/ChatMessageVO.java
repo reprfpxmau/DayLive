@@ -21,4 +21,7 @@ public class ChatMessageVO {
     private Integer excludeFromDiary;
     private Integer aigcMarked;
     private String createdAt;
+
+    // 存放前端生成的msgId
+    private String msgId;
 }

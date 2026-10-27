@@ -254,6 +254,7 @@ public class ChatServiceImpl implements ChatService {
                 .excludeFromDiary(parseIntOrZero(m.getExcludeFromDiary()))
                 .aigcMarked(parseIntOrZero(m.getAigcMarked()))
                 .createdAt(m.getCreatedAt() == null ? null : m.getCreatedAt().format(DATE_TIME_FMT))
+                .msgId(m.getMsgId())
                 .build();
         return vo;
     }
@@ -267,5 +268,19 @@ public class ChatServiceImpl implements ChatService {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    @Override
+    public ChatMessageVO getMessage(String msgId) {
+        Long userId = UserContext.getUserId();
+        if (userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+        ChatMessage message = chatMessageMapper.selectByMsgId(userId,msgId);
+        if (message == null){
+            throw  BusinessException.of(ResultCode.MESSAGE_NOT_FOUND);
+        }
+        ChatMessageVO vo = toMessageVO(message);
+        return vo;
     }
 }

@@ -59,4 +59,8 @@ public class ChatController {
         return Result.ok(chatService.getMessages(pageNum, pageSize,belongDate));
     }
 
+    @GetMapping("/messages/{msgId}")
+    public Result<ChatMessageVO> getMessageById(@PathVariable String msgId){
+        return Result.ok(chatService.getMessage(msgId));
+    }
 }

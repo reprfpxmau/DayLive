@@ -28,4 +28,11 @@ public interface ChatMessageMapper {
      * */
     List<ChatMessage> selectPageByDate(@Param("userId")Long userId,
                                         @Param("belongDate")LocalDate belongDate);
+
+    /**
+     * 消息详细
+     * */
+    ChatMessage selectByMsgId(@Param("userId")Long userId,
+                              @Param("msgId")String msgId);
+
 }

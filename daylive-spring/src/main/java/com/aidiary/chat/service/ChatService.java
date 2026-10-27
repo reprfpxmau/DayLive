@@ -2,6 +2,7 @@ package com.aidiary.chat.service;
 
 import com.aidiary.chat.dto.request.ChatSendRequest;
 import com.aidiary.chat.entity.ChatMessage;
+import com.aidiary.chat.vo.ChatMessageVO;
 import com.aidiary.chat.vo.ChatTodayVO;
 import com.aidiary.chat.vo.MessagePageVO;
 import com.aidiary.chat.vo.SessionPageVO;
@@ -38,4 +39,11 @@ public interface ChatService {
      * @return MessagePageVO
      * */
     MessagePageVO getMessages(int pageNum, int pageSize, LocalDate belongDate);
+
+    /**
+     * 根据消息ID获取消息
+     * @param msgId
+     * @return ChatMessageVO
+     * */
+    ChatMessageVO getMessage(String msgId);
 }
