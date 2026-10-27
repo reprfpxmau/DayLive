@@ -21,7 +21,7 @@
 						<view class="cal__nav" @tap="shiftMonth(-1)">
 							<view class="cal__arrow cal__arrow--l"></view>
 						</view>
-						<text class="cal__title">2025 年 9 月</text>
+						<text class="cal__title">{{ year }} 年 {{ month }} 月</text>
 						<view class="cal__nav" @tap="shiftMonth(1)">
 							<view class="cal__arrow cal__arrow--r"></view>
 						</view>
@@ -33,7 +33,7 @@
 						<view v-for="(cell, i) in cells" :key="i" class="cal__cell"
 							:class="{ 'cal__cell--dim': !cell.day, 'cal__cell--on': cell.day === selected }"
 							@tap="cell.day && pick(cell.day)">
-							<text v-if="cell.day" class="cal__day">{{ cell.day }}</text>
+							<text v-if="cell.day" class="cal__day" :class="{ 'cal__day--today': cell.isToday }">{{ cell.day }}</text>
 							<view v-if="cell.mood" class="cal__mark" :style="{ background: moodColor(cell.mood) }"></view>
 						</view>
 					</view>
@@ -70,6 +70,8 @@
 					<DiaryCard v-for="d in g.items" :key="d.id" :date="d.time" :title="d.title" :summary="d.summary"
 						:mood-id="d.moodId" :tags="d.tags" :image="d.image" @tap="goDetail(d)" />
 				</view>
+				<EmptyState v-if="!groups.length" title="还没有日记记录" desc="和 AI 小暖聊上几句，日记会自动生成"
+					action-text="去聊聊" @action="goChat" />
 			</template>
 		</view>
 		</scroll-view>
@@ -82,80 +84,122 @@
 	import EmptyState from '@/components/common/EmptyState.vue'
 	import { MOODS, MOOD_MAP } from '@/config/constants.js'
 
+	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
 	export default {
 		components: { NavBar, DiaryCard, EmptyState },
 		data() {
+			const now = new Date()
 			return {
 				mode: 'calendar',
 				weeks: ['日', '一', '二', '三', '四', '五', '六'],
-				year: 2025,
-				month: 9,
-				days: 30,
-				firstWeekday: 1,
-				today: 21,
-				selected: 19,
+				year: now.getFullYear(),
+				month: now.getMonth() + 1,
+				selected: now.getDate(),
+				keyword: '',
 				moods: MOODS,
-				marks: { 2: 'happy', 5: 'calm', 9: 'tired', 12: 'calm', 16: 'calm', 17: 'anxious', 19: 'happy', 21: 'happy' },
-				diaries: [
-					{
-						id: 4, day: 19, time: '09:40', date: '9月19日 周五',
-						title: '和朋友一起吃饭', moodId: 'happy', tags: ['朋友', '美食'],
-						summary: '今天和大熊一起吃饭，聊了很多上学时候的事，回忆像糖一样甜，回家路上风都是暖的。',
-						image: '/static/images/diary-dinner.png'
-					},
-					{
-						id: 3, day: 17, time: '21:05', date: '9月17日 周三',
-						title: '工作有些小压力', moodId: 'anxious', tags: ['工作'],
-						summary: '项目排期被压缩了，有点喘不过气。把待办拆成小步之后，心里稍微踏实了一些。',
-						image: '/static/images/diary-work.png'
-					},
-					{
-						id: 2, day: 16, time: '20:12', date: '9月16日 周二',
-						title: '看了一部电影（《身边的奥斯陆》）', moodId: 'calm', tags: ['电影'],
-						summary: '画面像散文诗，看完很安静，也想出去走一走。记下了两句喜欢的台词。',
-						image: '/static/images/diary-movie.png'
-					},
-					{
-						id: 1, day: 12, time: '19:26', date: '9月12日 周五',
-						title: '旅行计划', moodId: 'calm', tags: ['旅行'],
-						summary: '把国庆的行程排了个大概，想去海边住两晚，只看日出和晚霞。',
-						image: '/static/images/diary-trip.png'
-					}
-				]
+				// 日记数据待后端 GET /api/diaries 上线后填充，字段：id/day/time/title/summary/moodId/tags/image
+				diaries: []
 			}
 		},
 		computed: {
+			/** 今天所在的年月日，用于高亮与默认选中 */
+			todayParts() {
+				const d = new Date()
+				return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }
+			},
+			/** 当月天数 */
+			days() {
+				return new Date(this.year, this.month, 0).getDate()
+			},
+			/** 当月 1 号是周几（0 = 周日），用于补齐首行空格 */
+			firstWeekday() {
+				return new Date(this.year, this.month - 1, 1).getDay()
+			},
+			/** 日 → 心情色点，由日记数据推导（当前无数据则为空） */
+			marks() {
+				const map = {}
+				this.diaries.forEach((d) => {
+					if (d.moodId) map[d.day] = d.moodId
+				})
+				return map
+			},
 			cells() {
 				const total = Math.ceil((this.days + this.firstWeekday) / 7) * 7
 				const out = []
+				const isThisMonth = this.year === this.todayParts.year && this.month === this.todayParts.month
 				for (let i = 0; i < total; i++) {
 					const day = i - this.firstWeekday + 1
 					const valid = day >= 1 && day <= this.days
-					out.push({ day: valid ? day : 0, mood: valid ? this.marks[day] : null })
+					out.push({
+						day: valid ? day : 0,
+						mood: valid ? this.marks[day] : null,
+						isToday: valid && isThisMonth && day === this.todayParts.day
+					})
 				}
 				return out
 			},
+			/** 关键词过滤（后端未提供搜索接口前先做本地过滤） */
+			filtered() {
+				const k = this.keyword.trim()
+				if (!k) return this.diaries
+				return this.diaries.filter(
+					(d) =>
+						(d.title || '').indexOf(k) > -1 ||
+						(d.summary || '').indexOf(k) > -1 ||
+						(d.tags || []).some((t) => t.indexOf(k) > -1)
+				)
+			},
 			selectedLabel() {
-				const d = this.diaries.find((x) => x.day === this.selected)
-				return d ? `${d.date} · ${MOOD_MAP[d.moodId].name}` : `9月${this.selected}日`
+				const weekday = WEEK[new Date(this.year, this.month - 1, this.selected || 1).getDay()]
+				const first = this.selectedList[0]
+				const mood = first && MOOD_MAP[first.moodId] ? ` · ${MOOD_MAP[first.moodId].name}` : ''
+				return `${this.month}月${this.selected}日 ${weekday}${mood}`
 			},
 			selectedList() {
-				return this.diaries.filter((d) => d.day === this.selected)
+				return this.filtered.filter((d) => d.day === this.selected)
 			},
 			groups() {
-				return this.diaries.map((d) => ({
-					date: d.date,
-					summaryMood: MOOD_MAP[d.moodId].emoji + ' ' + MOOD_MAP[d.moodId].name,
-					items: [d]
-				}))
+				const sorted = this.filtered.slice().sort((a, b) => b.day - a.day)
+				const map = {}
+				const out = []
+				sorted.forEach((d) => {
+					if (!map[d.day]) {
+						const mood = MOOD_MAP[d.moodId]
+						map[d.day] = {
+							date: `${this.month}月${d.day}日 ${WEEK[new Date(this.year, this.month - 1, d.day).getDay()]}`,
+							summaryMood: mood ? `${mood.emoji} ${mood.name}` : '',
+							items: []
+						}
+						out.push(map[d.day])
+					}
+					map[d.day].items.push(d)
+				})
+				return out
 			}
 		},
 		methods: {
 			moodColor(id) {
 				return MOOD_MAP[id] ? MOOD_MAP[id].color : 'transparent'
 			},
+			/** 翻月：不允许翻到未来月份 */
 			shiftMonth(step) {
-				uni.showToast({ title: step < 0 ? '已经是第一个月了' : '暂未开放未来月份', icon: 'none' })
+				let y = this.year
+				let m = this.month + step
+				if (m < 1) {
+					m = 12
+					y -= 1
+				} else if (m > 12) {
+					m = 1
+					y += 1
+				}
+				const t = this.todayParts
+				if (y > t.year || (y === t.year && m > t.month)) {
+					return uni.showToast({ title: '暂未开放未来月份', icon: 'none' })
+				}
+				this.year = y
+				this.month = m
+				this.selected = y === t.year && m === t.month ? t.day : 1
 			},
 			pick(day) {
 				this.selected = day
@@ -167,7 +211,7 @@
 				uni.switchTab({ url: '/pages/chat/index' })
 			},
 			onSearch(e) {
-				uni.showToast({ title: e.detail.value ? `搜索：${e.detail.value}` : '输入关键词试试', icon: 'none' })
+				this.keyword = (e.detail.value || '').trim()
 			}
 		}
 	}

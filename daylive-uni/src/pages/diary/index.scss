@@ -102,6 +102,11 @@
 	color: var(--ink-2);
 	line-height: 1.1;
 }
+/* 今天：暖黄加粗，与选中态区分开 */
+.cal__day--today {
+	color: var(--primary-deep);
+	font-weight: 700;
+}
 .cal__cell--on .cal__day {
 	font-weight: 700;
 	color: var(--ink-on-primary);
