@@ -23,4 +23,15 @@
         ORDER BY id DESC
         LIMIT #{limit}
     </select>
+
+    <select id="selectPageByDate" resultType="com.aidiary.chat.entity.ChatMessage">
+        SELECT id,msg_id,session_id,user_id,belong_date,role,content,
+            message_type,media_url,media_duration,turn_id,tokens
+        FROM chat_message
+        WHERE user_id = #{userId}
+            AND belong_date = #{belongDate}
+            AND deleted = 0
+        ORDER BY id DESC
+
+    </select>
 </mapper>

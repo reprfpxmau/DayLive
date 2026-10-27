@@ -8,7 +8,9 @@ import com.aidiary.chat.entity.ChatMessage;
 import com.aidiary.chat.mapper.ChatMessageMapper;
 import com.aidiary.chat.mapper.ChatSessionMapper;
 import com.aidiary.chat.service.ChatService;
+import com.aidiary.chat.vo.ChatMessageVO;
 import com.aidiary.chat.vo.ChatTodayVO;
+import com.aidiary.chat.vo.MessagePageVO;
 import com.aidiary.chat.vo.SessionPageVO;
 import com.aidiary.common.exception.BusinessException;
 import com.aidiary.common.result.ResultCode;
@@ -24,6 +26,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -206,4 +209,63 @@ public class ChatServiceImpl implements ChatService {
         chatMessageMapper.insert(msg);
     }
 
+    /**
+     * 消息列表分页查询
+     * */
+    @Override
+    public MessagePageVO getMessages(int pageNum, int pageSize, LocalDate belongDate) {
+        Long userId = UserContext.getUserId();
+        if(userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+
+        // 1.令下方的查询结果进行分页
+        PageHelper.startPage(pageNum, pageSize);
+        List<ChatMessage> rows = chatMessageMapper.selectPageByDate(userId, belongDate);
+        // 1.1 获取分页结果 将rows封装到pageInfo对象中
+        PageInfo<ChatMessage> pageInfo = new PageInfo<>(rows);
+
+        // 2.将ChatMessage转换为ChatMessageVO 将rows给voList
+        List<ChatMessageVO> voList = new ArrayList<>(rows.size());
+            // 2.1 增强for循环 遍历rows将每个row转换为ChatMessageVO并添加到voList
+        for (ChatMessage row : rows){
+            voList.add(toMessageVO(row));
+        }
+        // 3.构建结果VO
+        MessagePageVO vo = new MessagePageVO();
+        vo.setTotal(pageInfo.getTotal());
+        vo.setList(voList);
+        return vo;
+    }
+    // 日期时间格式化器
+    private static final DateTimeFormatter DATE_TIME_FMT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    // 将ChatMessage转换为ChatMessageVO
+    private ChatMessageVO toMessageVO(ChatMessage m){
+        ChatMessageVO vo = ChatMessageVO.builder()
+                .id(m.getId())
+                .turnId(m.getTurnId())
+                .role(m.getRole())
+                .messageType(m.getMessageType())
+                .content(m.getContent())
+                .mediaUrl(m.getMediaUrl())
+                .asrText(null)
+                .generateStatus(1)
+                .excludeFromDiary(parseIntOrZero(m.getExcludeFromDiary()))
+                .aigcMarked(parseIntOrZero(m.getAigcMarked()))
+                .createdAt(m.getCreatedAt() == null ? null : m.getCreatedAt().format(DATE_TIME_FMT))
+                .build();
+        return vo;
+    }
+    // 将字符串转换为整数，失败时返回0
+    private Integer parseIntOrZero(String s){
+        if (s == null || s.isEmpty()){
+            return 0;
+        }
+        try {
+            return Integer.valueOf(s);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 }

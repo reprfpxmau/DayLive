@@ -1,9 +1,11 @@
 package com.aidiary.chat.mapper;
 
 import com.aidiary.chat.entity.ChatMessage;
+import com.aidiary.chat.vo.ChatMessageVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Mapper
@@ -20,4 +22,10 @@ public interface ChatMessageMapper {
      * 按 id 倒序取，调用方需要反转成时间正序
      * */
     List<ChatMessage> selectRecent(@Param("sessionId")Long sessionId,@Param("limit")int limit);
+
+    /**
+     * 消息列表
+     * */
+    List<ChatMessage> selectPageByDate(@Param("userId")Long userId,
+                                        @Param("belongDate")LocalDate belongDate);
 }
