@@ -32,4 +32,8 @@ public interface ChatSessionMapper {
     int updateStats(@Param("sessionId") Long sessionId,
                     @Param("delta") int delta,
                     @Param("lastMessageAt") LocalDateTime lastMessageAt);
+
+
+    void decreaseMessageCount(@Param("sessionId") Long sessionId,
+                              @Param("delta") int delta);
 }

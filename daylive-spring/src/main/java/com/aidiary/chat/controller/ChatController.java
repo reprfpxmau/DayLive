@@ -1,14 +1,11 @@
 package com.aidiary.chat.controller;
 
 import com.aidiary.chat.dto.request.ChatSendRequest;
-import com.aidiary.chat.dto.request.ChatStreamRequest;
 import com.aidiary.chat.service.ChatService;
-import com.aidiary.chat.vo.ChatMessageVO;
-import com.aidiary.chat.vo.ChatTodayVO;
-import com.aidiary.chat.vo.MessagePageVO;
-import com.aidiary.chat.vo.SessionPageVO;
+import com.aidiary.chat.vo.*;
 import com.aidiary.common.result.Result;
 import jakarta.validation.Valid;
+import org.apache.ibatis.annotations.Delete;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
@@ -59,8 +56,18 @@ public class ChatController {
         return Result.ok(chatService.getMessages(pageNum, pageSize,belongDate));
     }
 
+    /**
+     * 消息详细
+     * @param msgId
+     * @return ChatMessageVO
+     * */
     @GetMapping("/messages/{msgId}")
     public Result<ChatMessageVO> getMessageById(@PathVariable String msgId){
         return Result.ok(chatService.getMessage(msgId));
+    }
+
+    @DeleteMapping("/messages/{msgId}")
+    public Result<DeleteMessageVO> deleteMessage(@PathVariable String msgId){
+        return Result.ok(chatService.deleteMessage(msgId));
     }
 }

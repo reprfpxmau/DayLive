@@ -11,6 +11,7 @@
             (#{msgId},#{sessionId},#{userId},#{belongDate},#{role},#{content},#{messageType},#{mediaUrl,jdbcType=VARCHAR},#{turnId},#{tokens,jdbcType=INTEGER})
     </insert>
 
+
     <select id="selectRecent" resultType="com.aidiary.chat.entity.ChatMessage">
         SELECT
             id, msg_id, session_id, user_id, belong_date, role, content,
@@ -45,4 +46,18 @@
             AND deleted = 0
         LIMIT 1
     </select>
+
+
+
+    <update id="softDelete">
+        UPDATE chat_message
+        SET deleted = UNIX_TIMESTAMP(NOW()),
+        content = null,
+        media_url = null
+        WHERE user_id = #{userId}
+        AND msg_id = #{msgId}
+        AND deleted = 0
+    </update>
+
+
 </mapper>

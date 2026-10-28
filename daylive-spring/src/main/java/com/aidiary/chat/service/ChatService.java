@@ -2,10 +2,7 @@ package com.aidiary.chat.service;
 
 import com.aidiary.chat.dto.request.ChatSendRequest;
 import com.aidiary.chat.entity.ChatMessage;
-import com.aidiary.chat.vo.ChatMessageVO;
-import com.aidiary.chat.vo.ChatTodayVO;
-import com.aidiary.chat.vo.MessagePageVO;
-import com.aidiary.chat.vo.SessionPageVO;
+import com.aidiary.chat.vo.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.LocalDate;
@@ -46,4 +43,10 @@ public interface ChatService {
      * @return ChatMessageVO
      * */
     ChatMessageVO getMessage(String msgId);
+
+    /**
+     * 根据消息ID删除消息
+     * @param msgId
+     * */
+    DeleteMessageVO deleteMessage(String msgId);
 }

@@ -8,10 +8,7 @@ import com.aidiary.chat.entity.ChatMessage;
 import com.aidiary.chat.mapper.ChatMessageMapper;
 import com.aidiary.chat.mapper.ChatSessionMapper;
 import com.aidiary.chat.service.ChatService;
-import com.aidiary.chat.vo.ChatMessageVO;
-import com.aidiary.chat.vo.ChatTodayVO;
-import com.aidiary.chat.vo.MessagePageVO;
-import com.aidiary.chat.vo.SessionPageVO;
+import com.aidiary.chat.vo.*;
 import com.aidiary.common.exception.BusinessException;
 import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.DateUtils;
@@ -22,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.LocalDate;
@@ -270,6 +268,9 @@ public class ChatServiceImpl implements ChatService {
         }
     }
 
+    /**
+     * 根据消息ID获取消息
+     * */
     @Override
     public ChatMessageVO getMessage(String msgId) {
         Long userId = UserContext.getUserId();
@@ -283,4 +284,59 @@ public class ChatServiceImpl implements ChatService {
         ChatMessageVO vo = toMessageVO(message);
         return vo;
     }
+
+    /**
+     * 根据消息ID删除消息
+     * */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public DeleteMessageVO deleteMessage(String msgId){
+        Long userId = UserContext.getUserId();
+        if(userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+        // 1. 根据消息ID查询当前要删除的消息
+        ChatMessage msg = chatMessageMapper.selectByMsgId(userId,msgId);
+        if (msg == null){
+            throw BusinessException.of(ResultCode.MESSAGE_NOT_FOUND);
+        }
+        // 2.新建calcNeedRegenerateDiary私有方法用来计算三个维度判定是否需要重新生成日记
+        Boolean needRegenerate = calcNeedRegenerateDiary(userId,msg);
+
+        // 3.deleted设置删除时间，清空正文与媒体文件
+        int rows = chatMessageMapper.softDelete(userId,msgId);
+        if (rows == 0){
+            //  rows为0则有0条消息被更新 所以会返回0 代表删除失败
+            log.warn("消息已被并发删除，msgId={}", msgId);
+        }
+        // 4.消息数量 - 1 rows被更新1条数据时才将减少消息数量
+        if (rows > 0){
+            chatSessionMapper.decreaseMessageCount(msg.getSessionId(),rows);
+        }
+
+        // 5.构建结果VO
+        DeleteMessageVO vo = new DeleteMessageVO();
+        vo.setNeedRegenerateDiary(needRegenerate);
+        return vo;
+    }
+    private Boolean calcNeedRegenerateDiary(Long userId,ChatMessage msg){
+        // 维度1:查会话状态
+        ChatTodayVO day = chatSessionMapper.selectTodayVO(userId, msg.getBelongDate());
+        if (day == null || day.getDiaryStatus() == null ) {
+            // 1.1 如果日记状态不存在，则不需要重新生成
+            return false;
+        }
+        // 维度2:查日记是否生成
+        if (day.getDiaryStatus() != 1){
+            // 2.1 如果日记未生成则不需要重新生成
+            return false;
+        }
+        // 维度3:查看是否为不写入日记
+        if (msg.getExcludeFromDiary().equals("1")){
+            // 2.1 如果是不写入日记，则不需要重新生成 (1为是)
+            return false;
+        }
+        return true;
+    }
+
 }

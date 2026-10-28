@@ -1,7 +1,6 @@
 package com.aidiary.chat.mapper;
 
 import com.aidiary.chat.entity.ChatMessage;
-import com.aidiary.chat.vo.ChatMessageVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -35,4 +34,10 @@ public interface ChatMessageMapper {
     ChatMessage selectByMsgId(@Param("userId")Long userId,
                               @Param("msgId")String msgId);
 
+
+    /**
+     * 软删除
+     * */
+    int softDelete(@Param("userId")Long userId,
+                    @Param("msgId")String msgId);
 }

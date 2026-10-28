@@ -4,6 +4,7 @@
 <mapper namespace="com.aidiary.chat.mapper.ChatSessionMapper">
 
 
+
     <select id="selectTodayVO" resultType="com.aidiary.chat.vo.ChatTodayVO">
         SELECT
             cs.id AS session_id,
@@ -58,6 +59,12 @@
         UPDATE chat_session
         SET message_count   = message_count + #{delta},
             last_message_at = #{lastMessageAt}
+        WHERE id = #{sessionId}
+    </update>
+
+    <update id="decreaseMessageCount">
+        UPDATE chat_session
+        SET message_count = GREATEST(message_count - #{delta},0)
         WHERE id = #{sessionId}
     </update>
 
