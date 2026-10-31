@@ -204,8 +204,9 @@ export function sse(o) {
 			finished = true
 			o.onFinish && o.onFinish()
 		},
-		fail: () => {
+		fail: (err) => {
 			finished = true
+			console.error('[stream] fail', o.url, err && err.errMsg)
 			o.onError && o.onError(new ApiError(-1, '连接中断，请稍后重试'))
 			o.onFinish && o.onFinish()
 		}

@@ -47,8 +47,9 @@
 				<view class="stream__day">
 					<text class="stream__day-t">今天</text>
 				</view>
-				<ChatMessage v-for="m in messages" :key="m.id" :role="m.role" :content="m.content"
-					:time="m.time" :streaming="m.streaming" />
+				<view v-for="m in messages" :key="m.id" @longpress="onMessageLongPress(m)">
+					<ChatMessage :role="m.role" :content="m.content" :time="m.time" :streaming="m.streaming" />
+				</view>
 
 				<!-- 快捷回复 -->
 				<view v-if="showQuick" class="quick-reply">
@@ -218,15 +219,55 @@
 				}
 				this.typing = true
 				this.seq += 1
-				this.messages.push({ id: `u${this.seq}`, role: 'user', content, time: this.now() })
-				this.draft = ''
-				this.touch()
-				this.streamReply(content)
-			},
-			/** 真实 SSE：meta → 建 AI 占位；delta → 按 seq 拼增量；done → 收尾 */
-			streamReply(content) {
 				const msgId = this.uid()
 				const turnId = this.uid()
+				// msgId 必须挂在消息上，删除接口按它定位
+				this.messages.push({ id: `u${this.seq}`, msgId, role: 'user', content, time: this.now() })
+				this.draft = ''
+				this.touch()
+				this.streamReply(content, msgId, turnId)
+			},
+			/** 长按消息：删除（生成中的消息后端会拒绝） */
+			onMessageLongPress(m) {
+				if (!m || !m.msgId) return
+				if (m.streaming) {
+					return uni.showToast({ title: '生成中，暂不能删除', icon: 'none' })
+				}
+				uni.showActionSheet({
+					itemList: ['删除这条消息'],
+					success: (res) => {
+						if (res.tapIndex === 0) this.confirmDelete(m)
+					}
+				})
+			},
+			confirmDelete(m) {
+				uni.showModal({
+					title: '删除消息',
+					content: '删除后不可恢复，确定删除这条消息吗？',
+					confirmText: '删除',
+					confirmColor: '#D9534F',
+					success: async (res) => {
+						if (!res.confirm) return
+						uni.showLoading({ title: '删除中', mask: true })
+						try {
+							const r = await chatApi.removeMessage(m.msgId)
+							this.messages = this.messages.filter((x) => x.msgId !== m.msgId)
+							this.messageCount = Math.max(0, this.messageCount - 1)
+							this.touch()
+							uni.hideLoading()
+							uni.showToast({
+								title: r && r.needRegenerateDiary ? '已删除，当天日记需重新生成' : '已删除',
+								icon: 'none'
+							})
+						} catch (e) {
+							uni.hideLoading()
+							uni.showToast({ title: (e && e.message) || '删除失败，请稍后重试', icon: 'none' })
+						}
+					}
+				})
+			},
+			/** 真实 SSE：meta → 建 AI 占位；delta → 按 seq 拼增量；done → 收尾 */
+			streamReply(content, msgId, turnId) {
 				const acc = createDeltaAccumulator()
 				// 必须通过数组下标改内容：闭包里直接改原始对象不会触发 Vue3 响应式
 				let aiIndex = -1

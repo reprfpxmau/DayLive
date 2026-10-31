@@ -44,7 +44,10 @@ export function raw(options) {
 			header: buildHeader(options.header, options.auth !== false),
 			timeout: options.timeout || TIMEOUT,
 			success: (res) => resolve(res),
-			fail: () => reject(new ApiError(-1, '网络连接失败，请检查网络后重试'))
+			fail: (err) => {
+				console.error('[request] fail', options.url, err && err.errMsg)
+				reject(new ApiError(-1, '网络连接失败，请检查网络后重试'))
+			}
 		})
 	})
 }
