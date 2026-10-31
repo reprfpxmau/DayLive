@@ -55,9 +55,27 @@
         content = null,
         media_url = null
         WHERE user_id = #{userId}
-        AND msg_id = #{msgId}
-        AND deleted = 0
+            AND msg_id = #{msgId}
+            AND deleted = 0
     </update>
+
+    <update id="markExcludeFromDiary">
+        UPDATE chat_message
+            SET exclude_from_diary = #{excludeFromDiary}
+        WHERE user_id = #{userId}
+            AND msg_id = #{msgId}
+            AND deleted = 0
+    </update>
+
+    <update id="markDiaryNeedRegenerate">
+        UPDATE diary
+        SET status = 3
+        WHERE user_id = #{userId}
+        AND diary_date = #{diaryDate}
+        AND deleted = 0
+        AND status = 1
+    </update>
+
 
 
 </mapper>

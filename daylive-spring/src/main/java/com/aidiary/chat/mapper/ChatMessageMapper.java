@@ -40,4 +40,13 @@ public interface ChatMessageMapper {
      * */
     int softDelete(@Param("userId")Long userId,
                     @Param("msgId")String msgId);
+
+    /** 标记消息不进日记，返回影响行数 */
+    int markExcludeFromDiary(@Param("userId") Long userId,
+                             @Param("msgId") String msgId,
+                             @Param("excludeFromDiary") Integer excludeFromDiary);
+
+    /** 当天日记置为需重算（仅 status=1 时生效） */
+    int markDiaryNeedRegenerate(@Param("userId") Long userId,
+                                @Param("diaryDate") LocalDate diaryDate);
 }

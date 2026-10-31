@@ -70,4 +70,20 @@ public class ChatController {
     public Result<DeleteMessageVO> deleteMessage(@PathVariable String msgId){
         return Result.ok(chatService.deleteMessage(msgId));
     }
+
+    /**
+     * 不进日记
+     * */
+    @PostMapping("/messages/{msgId}/exclude-from-diary")
+    public Result<DiaryMarkVO> excludeFromDiary(@PathVariable String msgId){
+        return Result.ok(chatService.excludeFromDiary(msgId));
+    }
+
+    /**
+     * 取消不进日记
+     */
+    @PostMapping("/messages/{msgId}/include-in-diary")
+    public Result<DiaryMarkVO> includeInDiary(@PathVariable String msgId){
+        return Result.ok(chatService.includeInDiary(msgId));
+    }
 }

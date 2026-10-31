@@ -10,6 +10,8 @@ import logging
 app = FastAPI(title = "DayLive AI Service")
 logger = logging.getLogger(__name__)
 
+# cd D:\DayLive\daylive-python-ai
+# .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8081 --reload
 @app.get("/health")
 def health():
     return {"status": "ok","service":"daylive-ai"}

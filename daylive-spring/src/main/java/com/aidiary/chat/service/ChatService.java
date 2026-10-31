@@ -49,4 +49,13 @@ public interface ChatService {
      * @param msgId
      * */
     DeleteMessageVO deleteMessage(String msgId);
+
+    /**
+     * 不进日记
+     * */
+    DiaryMarkVO excludeFromDiary(String msgId);
+    /**
+     * 取消不进日记
+     * */
+    DiaryMarkVO includeInDiary(String msgId);
 }

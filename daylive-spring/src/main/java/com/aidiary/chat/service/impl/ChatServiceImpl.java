@@ -332,11 +332,67 @@ public class ChatServiceImpl implements ChatService {
             return false;
         }
         // 维度3:查看是否为不写入日记
-        if (msg.getExcludeFromDiary().equals("1")){
+        if ("1".equals(msg.getExcludeFromDiary())){
             // 2.1 如果是不写入日记，则不需要重新生成 (1为是)
             return false;
         }
         return true;
     }
 
+    /**
+     * 根据消息ID标记消息为不写入日记*/
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public DiaryMarkVO excludeFromDiary(String msgId) {
+        return markDiaryInclusion(msgId, 1);
+    }
+    /**
+     * 根据消息ID标记消息为取消不写入日记*/
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public DiaryMarkVO includeInDiary(String msgId) {
+        return markDiaryInclusion(msgId, 0);
+    }
+    /**
+     * 查询当前日期的日记状态
+     * */
+    private Integer getCurrentDiaryStatus(Long userId, LocalDate date){
+        ChatTodayVO day = chatSessionMapper.selectTodayVO(userId, date);
+        if (day == null || day.getDiaryStatus() == null){
+            return 0;
+        }
+        return day.getDiaryStatus();
+    }
+    /**
+     * 抽离不写入日记/取消不写入日记方法
+     * */
+    private DiaryMarkVO markDiaryInclusion(String msgId, int flag) {
+        Long userId = UserContext.getUserId();
+        if (userId == null){
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+        // 1. 根据消息ID查询当前要标记的消息
+        ChatMessage msg = chatMessageMapper.selectByMsgId(userId,msgId);
+        if (msg == null){
+            throw BusinessException.of(ResultCode.MESSAGE_NOT_FOUND);
+        }
+        // 2. 标记消息为不写入日记 flag
+        Integer rowsEx = chatMessageMapper.markExcludeFromDiary(userId,msgId,flag);
+        DiaryMarkVO vo = new DiaryMarkVO();
+        if (rowsEx == 0){
+            vo.setOk(false);
+            vo.setDiaryStatus(getCurrentDiaryStatus(userId, msg.getBelongDate()));
+        }
+        // 3.标记会话为需要重新生成日记
+        Integer diaryRows = chatMessageMapper.markDiaryNeedRegenerate(userId, msg.getBelongDate());
+        if (diaryRows > 0){
+            diaryRows = 3;
+        }else {
+            diaryRows = getCurrentDiaryStatus(userId, msg.getBelongDate());
+        }
+        vo.setOk(true);
+        vo.setDiaryStatus(diaryRows);
+        return vo;
+    }
 }
+
