@@ -49,8 +49,8 @@
 					<text class="daylabel__t">{{ selectedLabel }}</text>
 					<text class="daylabel__n">{{ selectedList.length }} 篇记录</text>
 				</view>
-				<DiaryCard v-for="d in selectedList" :key="d.id" :date="d.time" :title="d.title"
-					:summary="d.summary" :mood-id="d.moodId" :tags="d.tags" :image="d.image" @tap="goDetail(d)" />
+				<DiaryCard v-for="d in selectedList" :key="d.id" :date="d.dateLabel" :title="d.title"
+					:summary="d.summary" :mood-id="d.moodId" @tap="goDetail(d)" />
 				<EmptyState v-if="!selectedList.length" title="这一天还没有日记" desc="和 AI 小暖聊上几句，就能自动生成一篇"
 					action-text="去聊聊" @action="goChat" />
 			</template>
@@ -67,8 +67,8 @@
 						<text class="tl__date">{{ g.date }}</text>
 						<text class="tl__mood">{{ g.summaryMood }}</text>
 					</view>
-					<DiaryCard v-for="d in g.items" :key="d.id" :date="d.time" :title="d.title" :summary="d.summary"
-						:mood-id="d.moodId" :tags="d.tags" :image="d.image" @tap="goDetail(d)" />
+					<DiaryCard v-for="d in g.items" :key="d.id" :date="d.dateLabel" :title="d.title" :summary="d.summary"
+						:mood-id="d.moodId" @tap="goDetail(d)" />
 				</view>
 				<EmptyState v-if="!groups.length" title="还没有日记记录" desc="和 AI 小暖聊上几句，日记会自动生成"
 					action-text="去聊聊" @action="goChat" />
@@ -83,8 +83,32 @@
 	import DiaryCard from '@/components/diary/DiaryCard.vue'
 	import EmptyState from '@/components/common/EmptyState.vue'
 	import { MOODS, MOOD_MAP } from '@/config/constants.js'
+	import { useUserStore } from '@/store/modules/user'
+	import * as diaryApi from '@/api/diary'
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+	const STATUS = { 0: '生成中', 2: '生成失败', 3: '需重算' }
+
+	function pad(n) {
+		return n < 10 ? '0' + n : '' + n
+	}
+
+	/** 后端 DiaryVO → 页面卡片模型 */
+	function toModel(d) {
+		const belong = String(d.belongDate || '')
+		const day = parseInt(belong.slice(8, 10), 10)
+		const dt = new Date(`${belong}T00:00:00`)
+		const statusText = STATUS[d.status] || ''
+		return {
+			id: d.id,
+			belongDate: belong,
+			day,
+			dateLabel: `${dt.getMonth() + 1}月${dt.getDate()}日 ${WEEK[dt.getDay()]}`,
+			title: d.title || '未命名日记',
+			moodId: d.mood || 'calm',
+			summary: statusText || `${d.wordCount || 0} 字 · ${d.eventCount || 0} 个事件`
+		}
+	}
 
 	export default {
 		components: { NavBar, DiaryCard, EmptyState },
@@ -98,8 +122,8 @@
 				selected: now.getDate(),
 				keyword: '',
 				moods: MOODS,
-				// 日记数据待后端 GET /api/diaries 上线后填充，字段：id/day/time/title/summary/moodId/tags/image
-				diaries: []
+				diaries: [],
+				loading: false
 			}
 		},
 		computed: {
@@ -116,7 +140,7 @@
 			firstWeekday() {
 				return new Date(this.year, this.month - 1, 1).getDay()
 			},
-			/** 日 → 心情色点，由日记数据推导（当前无数据则为空） */
+			/** 日 → 心情色点，由当月日记推导 */
 			marks() {
 				const map = {}
 				this.diaries.forEach((d) => {
@@ -139,17 +163,6 @@
 				}
 				return out
 			},
-			/** 关键词过滤（后端未提供搜索接口前先做本地过滤） */
-			filtered() {
-				const k = this.keyword.trim()
-				if (!k) return this.diaries
-				return this.diaries.filter(
-					(d) =>
-						(d.title || '').indexOf(k) > -1 ||
-						(d.summary || '').indexOf(k) > -1 ||
-						(d.tags || []).some((t) => t.indexOf(k) > -1)
-				)
-			},
 			selectedLabel() {
 				const weekday = WEEK[new Date(this.year, this.month - 1, this.selected || 1).getDay()]
 				const first = this.selectedList[0]
@@ -157,17 +170,17 @@
 				return `${this.month}月${this.selected}日 ${weekday}${mood}`
 			},
 			selectedList() {
-				return this.filtered.filter((d) => d.day === this.selected)
+				return this.diaries.filter((d) => d.day === this.selected)
 			},
 			groups() {
-				const sorted = this.filtered.slice().sort((a, b) => b.day - a.day)
+				const sorted = this.diaries.slice().sort((a, b) => b.belongDate.localeCompare(a.belongDate))
 				const map = {}
 				const out = []
 				sorted.forEach((d) => {
 					if (!map[d.day]) {
 						const mood = MOOD_MAP[d.moodId]
 						map[d.day] = {
-							date: `${this.month}月${d.day}日 ${WEEK[new Date(this.year, this.month - 1, d.day).getDay()]}`,
+							date: d.dateLabel,
 							summaryMood: mood ? `${mood.emoji} ${mood.name}` : '',
 							items: []
 						}
@@ -178,9 +191,32 @@
 				return out
 			}
 		},
+		onShow() {
+			this.loadDiaries()
+		},
 		methods: {
 			moodColor(id) {
-				return MOOD_MAP[id] ? MOOD_MAP[id].color : 'transparent'
+				return MOOD_MAP[id] ? MOOD_MAP[id].color : '#DDD'
+			},
+			/** 拉取当月日记：用 startDate / endDate 限定范围 */
+			async loadDiaries() {
+				if (!useUserStore().isLogin) return
+				this.loading = true
+				try {
+					const data = await diaryApi.getList({
+						startDate: `${this.year}-${pad(this.month)}-01`,
+						endDate: `${this.year}-${pad(this.month)}-${pad(this.days)}`,
+						keyword: this.keyword || undefined,
+						pageNum: 1,
+						pageSize: 100
+					})
+					const list = (data && data.list) || []
+					this.diaries = list.map(toModel)
+				} catch (e) {
+					this.diaries = []
+				} finally {
+					this.loading = false
+				}
 			},
 			/** 翻月：不允许翻到未来月份 */
 			shiftMonth(step) {
@@ -200,6 +236,7 @@
 				this.year = y
 				this.month = m
 				this.selected = y === t.year && m === t.month ? t.day : 1
+				this.loadDiaries()
 			},
 			pick(day) {
 				this.selected = day
@@ -210,8 +247,11 @@
 			goChat() {
 				uni.switchTab({ url: '/pages/chat/index' })
 			},
+			/** 关键词交给服务端过滤 */
 			onSearch(e) {
 				this.keyword = (e.detail.value || '').trim()
+				this.selected = 1
+				this.loadDiaries()
 			}
 		}
 	}
