@@ -65,6 +65,15 @@
 	font-size: 20rpx;
 	color: var(--ink-3);
 }
+/* 已标记「不进日记」的提示标签 */
+.msg__excluded {
+	font-size: 20rpx;
+	color: #B08A2E;
+	background: var(--primary-soft);
+	border-radius: 8rpx;
+	padding: 2rpx 10rpx;
+	margin-right: 12rpx;
+}
 .msg__dots {
 	display: flex;
 	flex-direction: row;

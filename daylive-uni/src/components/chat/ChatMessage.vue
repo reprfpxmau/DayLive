@@ -12,6 +12,7 @@
 			</view>
 			<view class="msg__foot" :class="isUser ? 'msg__foot--right' : ''">
 				<text v-if="!isUser" class="msg__aigc">AI 生成</text>
+				<text v-if="excluded" class="msg__excluded">未计入日记</text>
 				<text class="msg__time">{{ time }}</text>
 			</view>
 		</view>
@@ -28,7 +29,8 @@
 			role: { type: String, default: 'ai' }, // ai | user
 			content: { type: String, default: '' },
 			time: { type: String, default: '' },
-			streaming: { type: Boolean, default: false }
+			streaming: { type: Boolean, default: false },
+			excluded: { type: Boolean, default: false } // 已标记「不进日记」
 		},
 		computed: {
 			isUser() {

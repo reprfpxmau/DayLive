@@ -48,7 +48,8 @@
 					<text class="stream__day-t">今天</text>
 				</view>
 				<view v-for="m in messages" :key="m.id" @longpress="onMessageLongPress(m)">
-					<ChatMessage :role="m.role" :content="m.content" :time="m.time" :streaming="m.streaming" />
+					<ChatMessage :role="m.role" :content="m.content" :time="m.time" :streaming="m.streaming"
+						:excluded="m.excluded" />
 				</view>
 
 				<!-- 快捷回复 -->
@@ -172,7 +173,8 @@
 							role: m.role === 'assistant' ? 'ai' : 'user',
 							content: m.content || m.asrText || '',
 							time: m.createdAt ? String(m.createdAt).slice(11, 16) : '',
-							streaming: m.generateStatus === 0
+							streaming: m.generateStatus === 0,
+							excluded: m.excludeFromDiary === 1
 						}))
 					this.touch()
 					// 生成中的消息用详情接口补全（断流续传 / ASR 结果轮询）
@@ -227,16 +229,61 @@
 				this.touch()
 				this.streamReply(content, msgId, turnId)
 			},
-			/** 长按消息：删除（生成中的消息后端会拒绝） */
+			/** 长按消息：不进/恢复日记、删除（生成中的消息后端会拒绝） */
 			onMessageLongPress(m) {
 				if (!m || !m.msgId) return
 				if (m.streaming) {
-					return uni.showToast({ title: '生成中，暂不能删除', icon: 'none' })
+					return uni.showToast({ title: '生成中，暂不能操作', icon: 'none' })
 				}
+				const items = [m.excluded ? '恢复写入日记' : '不写入日记', '删除这条消息']
 				uni.showActionSheet({
-					itemList: ['删除这条消息'],
+					itemList: items,
 					success: (res) => {
-						if (res.tapIndex === 0) this.confirmDelete(m)
+						const label = items[res.tapIndex]
+						if (label === '删除这条消息') this.confirmDelete(m)
+						else this.toggleDiaryInclusion(m)
+					}
+				})
+			},
+			/** 切换是否写入日记：消息都保留，只改变是否参与日记/摘要/记忆生成 */
+			toggleDiaryInclusion(m) {
+				const toExclude = !m.excluded
+				uni.showModal({
+					title: toExclude ? '不写入日记' : '恢复写入日记',
+					content: toExclude
+						? '这条消息会保留在对话里，但不会进入今天的日记、摘要与记忆。'
+						: '这条消息将重新参与今天日记、摘要与记忆的生成。',
+					confirmText: '确定',
+					confirmColor: '#E0B22E',
+					success: async (res) => {
+						if (!res.confirm) return
+						uni.showLoading({ title: '处理中', mask: true })
+						try {
+							const r = toExclude
+								? await chatApi.excludeFromDiary(m.msgId)
+								: await chatApi.includeInDiary(m.msgId)
+							uni.hideLoading()
+							if (r && r.ok === false) {
+								return uni.showToast({ title: '操作失败，请稍后重试', icon: 'none' })
+							}
+							const idx = this.messages.findIndex((x) => x.msgId === m.msgId)
+							if (idx > -1) this.messages[idx].excluded = toExclude
+							this.touch()
+							const need = r && r.diaryStatus === 3
+							uni.showToast({
+								title: need
+									? toExclude
+										? '已标记，日记将重新生成'
+										: '已恢复，日记将重新生成'
+									: toExclude
+										? '已标记，不计入日记'
+										: '已恢复写入日记',
+								icon: 'none'
+							})
+						} catch (e) {
+							uni.hideLoading()
+							uni.showToast({ title: (e && e.message) || '操作失败，请稍后重试', icon: 'none' })
+						}
 					}
 				})
 			},
