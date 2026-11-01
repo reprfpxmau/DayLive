@@ -204,3 +204,46 @@
 	font-size: 22rpx;
 	color: var(--ink-3);
 }
+
+/* 生成日记卡片 */
+.gen {
+	padding: 26rpx 28rpx;
+	margin-top: 20rpx;
+	display: flex;
+	flex-direction: column;
+	gap: 16rpx;
+}
+.gen__head {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+}
+.gen__title {
+	font-size: 28rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+.gen__state {
+	font-size: 24rpx;
+	color: var(--ink-3);
+}
+.gen__bar {
+	width: 100%;
+}
+.gen__err {
+	font-size: 24rpx;
+	color: #D9534F;
+}
+.gen__btn {
+	align-self: flex-start;
+	background: linear-gradient(180deg, #FBDC6B 0%, #F7CE45 100%);
+	border-radius: 999rpx;
+	padding: 12rpx 32rpx;
+	box-shadow: 0 8rpx 20rpx rgba(224, 178, 46, .22);
+}
+.gen__btn-t {
+	font-size: 26rpx;
+	font-weight: 700;
+	color: var(--ink-on-primary);
+}

@@ -74,6 +74,15 @@
 	padding: 2rpx 10rpx;
 	margin-right: 12rpx;
 }
+/* 用户中途停止生成 */
+.msg__interrupted {
+	font-size: 20rpx;
+	color: var(--ink-3);
+	background: var(--bg-sunk);
+	border-radius: 8rpx;
+	padding: 2rpx 10rpx;
+	margin-right: 12rpx;
+}
 .msg__dots {
 	display: flex;
 	flex-direction: row;

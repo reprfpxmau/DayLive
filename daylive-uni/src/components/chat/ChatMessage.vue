@@ -13,6 +13,7 @@
 			<view class="msg__foot" :class="isUser ? 'msg__foot--right' : ''">
 				<text v-if="!isUser" class="msg__aigc">AI 生成</text>
 				<text v-if="excluded" class="msg__excluded">未计入日记</text>
+				<text v-if="interrupted" class="msg__interrupted">已中断</text>
 				<text class="msg__time">{{ time }}</text>
 			</view>
 		</view>
@@ -30,7 +31,8 @@
 			content: { type: String, default: '' },
 			time: { type: String, default: '' },
 			streaming: { type: Boolean, default: false },
-			excluded: { type: Boolean, default: false } // 已标记「不进日记」
+			excluded: { type: Boolean, default: false }, // 已标记「不进日记」
+			interrupted: { type: Boolean, default: false } // 用户中途停止生成
 		},
 		computed: {
 			isUser() {

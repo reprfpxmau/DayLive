@@ -49,7 +49,7 @@
 				</view>
 				<view v-for="m in messages" :key="m.id" @longpress="onMessageLongPress(m)">
 					<ChatMessage :role="m.role" :content="m.content" :time="m.time" :streaming="m.streaming"
-						:excluded="m.excluded" />
+						:excluded="m.excluded" :interrupted="m.interrupted" />
 				</view>
 
 				<!-- 快捷回复 -->
@@ -67,8 +67,8 @@
 			</view>
 		</scroll-view>
 
-		<ChatInput :value="draft" :disabled="typing" placeholder="和我聊聊吧…" @input="draft = $event"
-			@send="onSend" @voice="onVoice" @image="onImage" />
+		<ChatInput :value="draft" :disabled="typing" :typing="typing" placeholder="和我聊聊吧…"
+			@input="draft = $event" @send="onSend" @voice="onVoice" @image="onImage" @stop="stopStream" />
 	</view>
 </template>
 
@@ -81,6 +81,7 @@
 	import * as chatApi from '@/api/chat'
 	import { createDeltaAccumulator } from '@/utils/ai'
 	import { useUserStore } from '@/store/modules/user'
+	import { useDiaryStore } from '@/store/modules/diary'
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 	const DIARY_STATUS = { 0: '生成中', 1: '已生成', 2: '生成失败', 3: '需重算' }
@@ -224,7 +225,7 @@
 				const msgId = this.uid()
 				const turnId = this.uid()
 				// msgId 必须挂在消息上，删除接口按它定位
-				this.messages.push({ id: `u${this.seq}`, msgId, role: 'user', content, time: this.now() })
+				this.messages.push({ id: `u${this.seq}`, msgId, role: 'user', content, time: this.now(), belongDate: this.belongDate })
 				this.draft = ''
 				this.touch()
 				this.streamReply(content, msgId, turnId)
@@ -302,10 +303,21 @@
 							this.messageCount = Math.max(0, this.messageCount - 1)
 							this.touch()
 							uni.hideLoading()
-							uni.showToast({
-								title: r && r.needRegenerateDiary ? '已删除，当天日记需重新生成' : '已删除',
-								icon: 'none'
-							})
+							if (r && r.needRegenerateDiary) {
+								// 原消息参与过当天日记，需由用户决定是否立即重算
+								uni.showModal({
+									title: '日记需要重新生成',
+									content: '这条消息原本已写入当天日记，删除后日记内容会不一致。要现在重新生成吗？',
+									confirmText: '立即生成',
+									cancelText: '稍后',
+									confirmColor: '#E0B22E',
+									success: (mr) => {
+										if (mr.confirm) this.generateDiary(m.belongDate || this.belongDate)
+									}
+								})
+							} else {
+								uni.showToast({ title: '已删除', icon: 'none' })
+							}
 						} catch (e) {
 							uni.hideLoading()
 							uni.showToast({ title: (e && e.message) || '删除失败，请稍后重试', icon: 'none' })
@@ -319,7 +331,12 @@
 				// 必须通过数组下标改内容：闭包里直接改原始对象不会触发 Vue3 响应式
 				let aiIndex = -1
 				let doneReceived = false
-				this.task = chatApi.sendMessage(
+				let aborted = false
+				// 供「停止」按钮标记本次任务被用户中断
+				this.activeAbort = () => {
+					aborted = true
+				}
+				const myTask = chatApi.sendMessage(
 					{ msgId, turnId, content, messageType: 'text' },
 					{
 						onMeta: (meta) => {
@@ -331,6 +348,7 @@
 								role: 'ai',
 								content: '',
 								time: this.now(),
+								belongDate: meta.belongDate || this.belongDate,
 								streaming: true
 							})
 							this.touch()
@@ -351,6 +369,7 @@
 							this.touch()
 						},
 						onError: (err) => {
+							if (aborted) return // 用户主动停止，不算失败
 							this.typing = false
 							if (aiIndex > -1) {
 								if (this.messages[aiIndex].content) {
@@ -361,20 +380,86 @@
 								}
 							}
 							this.touch()
-							uni.showToast({ title: (err && err.message) || 'AI 暂时无法回复', icon: 'none' })
+							const retryable = err && err.data && err.data.retryable
+							if (retryable) {
+								uni.showModal({
+									title: '回复失败',
+									content: `${(err && err.message) || 'AI 服务暂不可用'}，可以重试一次。`,
+									confirmText: '重试',
+									cancelText: '取消',
+									confirmColor: '#E0B22E',
+									success: (r) => {
+										if (r.confirm) this.streamReply(content, msgId, turnId)
+									}
+								})
+							} else {
+								uni.showToast({ title: (err && err.message) || 'AI 暂时无法回复', icon: 'none' })
+							}
 						},
 						onFinish: () => {
+							if (this.task !== myTask) return // 已被新任务接管
 							this.typing = false
 							this.task = null
+							this.activeAbort = null
 							if (aiIndex > -1 && this.messages[aiIndex]) {
 								const m = this.messages[aiIndex]
 								m.streaming = false
-								// 未收到 done（断流 / 超时）：用详情接口补回服务端已保存的内容
-								if (!doneReceived && m.msgId) this.fetchDetail(m.msgId, true)
+								if (aborted) {
+									m.interrupted = true
+								} else if (!doneReceived && m.msgId) {
+									// 未收到 done（断流 / 超时）：用详情接口补回服务端已保存的内容
+									this.fetchDetail(m.msgId, true)
+								}
 							}
 						}
 					}
 				)
+				this.task = myTask
+			},
+			/** 用户中途停止：保留已收到的内容并标记「已中断」 */
+			stopStream() {
+				if (this.activeAbort) this.activeAbort()
+				if (this.task && !this.task.isFinished()) this.task.abort()
+				this.task = null
+				this.activeAbort = null
+				this.typing = false
+				const idx = this.messages.length - 1
+				if (idx > -1 && this.messages[idx].role === 'ai') {
+					this.messages[idx].streaming = false
+					this.messages[idx].interrupted = true
+				}
+				this.touch()
+			},
+			/** 触发当天/指定日期日记生成并轮询，成功后跳详情 */
+			async generateDiary(date) {
+				const d = date || this.belongDate
+				if (!d) return uni.showToast({ title: '还没有可生成日记的日期', icon: 'none' })
+				const diaryStore = useDiaryStore()
+				try {
+					const res = await diaryStore.startGenerate(d)
+					if (res && res.diaryId) {
+						return uni.navigateTo({ url: `/pages-sub/diary-sub/diary-detail/index?id=${res.diaryId}` })
+					}
+					if (!res || !res.taskId) return uni.showToast({ title: '任务提交失败', icon: 'none' })
+					uni.showToast({ title: '正在生成日记…', icon: 'none' })
+					const st = await diaryStore.watchTask(res.taskId)
+					if (st.status === 'success') {
+						diaryStore.clearSavedTask(d)
+						if (st.diaryId) {
+							uni.navigateTo({ url: `/pages-sub/diary-sub/diary-detail/index?id=${st.diaryId}` })
+						} else {
+							uni.showToast({ title: '日记已生成', icon: 'success' })
+						}
+					} else if (st.status !== 'cancelled') {
+						uni.showModal({
+							title: '生成失败',
+							content: st.errorMessage || '请稍后重试',
+							showCancel: false
+						})
+					}
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '生成失败，请稍后重试', icon: 'none' })
+				}
 			},
 			touch() {
 				this.anchor = ''

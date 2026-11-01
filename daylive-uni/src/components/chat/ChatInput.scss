@@ -50,3 +50,26 @@
 	height: 40rpx;
 	margin-left: 4rpx;
 }
+/* 生成中：停止按钮 */
+.cin__stop {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	height: 56rpx;
+	padding: 0 20rpx;
+	border-radius: 28rpx;
+	background: var(--card);
+	border: 2rpx solid var(--line);
+	flex-shrink: 0;
+}
+.cin__stop-dot {
+	width: 16rpx;
+	height: 16rpx;
+	border-radius: 4rpx;
+	background: #D9534F;
+	margin-right: 8rpx;
+}
+.cin__stop-t {
+	font-size: 24rpx;
+	color: var(--ink-2);
+}

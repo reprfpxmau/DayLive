@@ -1,13 +1,22 @@
 /**
- * 日记状态：列表 / 日历 / 统计 / 详情 / 回收站
+ * 日记状态：列表 / 日历 / 统计 / 详情 / 回收站 / 异步生成任务
  */
 
 import { defineStore } from 'pinia'
 import * as diaryApi from '@/api/diary'
+import { get as storageGet, set as storageSet, remove as storageRemove } from '@/utils/storage'
+
+const TASK_KEY = (date) => `diary_task_${date}`
+const POLL_INTERVAL = 2000
+const POLL_TIMEOUT = 120000
+
+/** 轮询取消标记（模块级，避免进出页面后还在轮询） */
+let stopWatch = false
 
 export const useDiaryStore = defineStore('diary', {
 	state: () => ({
 		list: [],
+		total: 0,
 		calendar: null,
 		stats: null,
 		detail: null,
@@ -18,6 +27,7 @@ export const useDiaryStore = defineStore('diary', {
 		async loadList(params) {
 			const data = await diaryApi.getList(params)
 			this.list = (data && data.list) || data || []
+			this.total = (data && data.total) || this.list.length
 			return data
 		},
 		/** 加载日记详情 */
@@ -63,6 +73,57 @@ export const useDiaryStore = defineStore('diary', {
 			const res = await diaryApi.restore(id)
 			this.recycle = this.recycle.filter((d) => d.id !== id)
 			return res
+		},
+		/**
+		 * 提交生成任务（只提交，不同步返回日记内容）
+		 * @returns {Promise<{taskId, diaryId}>}
+		 */
+		async startGenerate(date) {
+			const res = await diaryApi.generate({ diaryDate: date })
+			if (res && res.taskId) storageSet(TASK_KEY(date), String(res.taskId))
+			return res || {}
+		},
+		/** 读取上次未完成的任务 id（用于重新进入页面继续查） */
+		savedTaskId(date) {
+			const v = storageGet(TASK_KEY(date))
+			return v ? Number(v) : 0
+		},
+		clearSavedTask(date) {
+			storageRemove(TASK_KEY(date))
+		},
+		/**
+		 * 轮询任务状态：2s 一次，最多 120s
+		 * @param {number} taskId
+		 * @param {Function} [onUpdate] 每次拿到的 DiaryTaskStatusVO
+		 * @returns {Promise<object>} 终态；超时返回 { status:'failed', timeout:true }
+		 */
+		watchTask(taskId, onUpdate) {
+			stopWatch = false
+			const startedAt = Date.now()
+			return new Promise((resolve) => {
+				const tick = async () => {
+					if (stopWatch) return resolve({ status: 'cancelled', taskId })
+					let st = null
+					try {
+						st = await diaryApi.getGenerateStatus(taskId)
+					} catch (e) {
+						st = null
+					}
+					if (st) {
+						onUpdate && onUpdate(st)
+						if (st.status === 'success' || st.status === 'failed') return resolve(st)
+					}
+					if (Date.now() - startedAt >= POLL_TIMEOUT) {
+						return resolve({ status: 'failed', taskId, timeout: true, errorMessage: '生成超时，请稍后重试' })
+					}
+					setTimeout(tick, POLL_INTERVAL)
+				}
+				tick()
+			})
+		},
+		/** 离开页面时停止轮询（后端任务不受影响） */
+		cancelWatch() {
+			stopWatch = true
 		}
 	}
 })

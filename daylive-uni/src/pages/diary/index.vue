@@ -2,7 +2,7 @@
 	<view class="dl-page dl-flex-page">
 		<NavBar title="日记" />
 
-		<scroll-view class="dl-scroll" scroll-y>
+		<scroll-view class="dl-scroll" scroll-y @scrolltolower="loadMore">
 		<!-- 日历 / 时间线 切换 -->
 		<view class="dl-pad dl-tab-page">
 			<view class="seg">
@@ -11,6 +11,20 @@
 				</view>
 				<view class="seg__item" :class="{ 'seg__item--on': mode === 'timeline' }" @tap="mode = 'timeline'">
 					<text class="seg__t">时间线</text>
+				</view>
+			</view>
+
+			<!-- 生成日记：选中日期没有日记且不是未来日期 -->
+			<view v-if="mode === 'calendar' && (canGenerate || gen.active || gen.status === 'failed')" class="gen dl-card rise">
+				<view class="gen__head">
+					<text class="gen__title">{{ month }}月{{ selected }}日</text>
+					<text class="gen__state">{{ genText }}</text>
+				</view>
+				<progress v-if="gen.active" class="gen__bar" :percent="gen.progress" stroke-width="6"
+					activeColor="#F7CE45" backgroundColor="#F6F0E1" border-radius="6" />
+				<text v-if="gen.errorMessage" class="gen__err">{{ gen.errorMessage }}</text>
+				<view v-if="!gen.active" class="gen__btn" @tap="startGenerate">
+					<text class="gen__btn-t">{{ gen.status === 'failed' ? '重新生成' : '生成日记' }}</text>
 				</view>
 			</view>
 
@@ -84,6 +98,7 @@
 	import EmptyState from '@/components/common/EmptyState.vue'
 	import { MOODS, MOOD_MAP } from '@/config/constants.js'
 	import { useUserStore } from '@/store/modules/user'
+	import { useDiaryStore } from '@/store/modules/diary'
 	import * as diaryApi from '@/api/diary'
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -106,7 +121,8 @@
 			dateLabel: `${dt.getMonth() + 1}月${dt.getDate()}日 ${WEEK[dt.getDay()]}`,
 			title: d.title || '未命名日记',
 			moodId: d.mood || 'calm',
-			summary: statusText || `${d.wordCount || 0} 字 · ${d.eventCount || 0} 个事件`
+			// eventCount 后端恒为 0（事件表未建），不参与展示
+			summary: statusText || `${d.wordCount || 0} 字`
 		}
 	}
 
@@ -123,7 +139,10 @@
 				keyword: '',
 				moods: MOODS,
 				diaries: [],
-				loading: false
+				loading: false,
+				pageNum: 1,
+				total: 0,
+				gen: { active: false, status: '', progress: 0, errorMessage: '' }
 			}
 		},
 		computed: {
@@ -172,6 +191,26 @@
 			selectedList() {
 				return this.diaries.filter((d) => d.day === this.selected)
 			},
+			/** 选中日期（YYYY-MM-DD） */
+			selectedDate() {
+				return `${this.year}-${pad(this.month)}-${pad(this.selected || 1)}`
+			},
+			todayStr() {
+				const t = this.todayParts
+				return `${t.year}-${pad(t.month)}-${pad(t.day)}`
+			},
+			/** 可生成：选中日期不晚于今天、当天还没有日记、且没有任务在跑 */
+			canGenerate() {
+				return !this.gen.active && this.selectedList.length === 0 && this.selectedDate <= this.todayStr
+			},
+			genText() {
+				if (this.gen.active) {
+					const map = { pending: '排队中', processing: '生成中', success: '已完成' }
+					return map[this.gen.status] || '处理中'
+				}
+				if (this.gen.status === 'failed') return '生成失败'
+				return '还没有日记'
+			},
 			groups() {
 				const sorted = this.diaries.slice().sort((a, b) => b.belongDate.localeCompare(a.belongDate))
 				const map = {}
@@ -192,31 +231,106 @@
 			}
 		},
 		onShow() {
-			this.loadDiaries()
+			this.loadDiaries(true)
+			this.resumeTask()
+		},
+		onUnload() {
+			// 离开页面只停止轮询，后端任务继续；下次进入可用保存的 taskId 续查
+			useDiaryStore().cancelWatch()
 		},
 		methods: {
 			moodColor(id) {
 				return MOOD_MAP[id] ? MOOD_MAP[id].color : '#DDD'
 			},
-			/** 拉取当月日记：用 startDate / endDate 限定范围 */
-			async loadDiaries() {
+			/** 拉取当月日记：默认 pageSize=20，滚动到底继续加载 */
+			async loadDiaries(reset) {
 				if (!useUserStore().isLogin) return
+				if (reset) {
+					this.pageNum = 1
+				}
 				this.loading = true
 				try {
 					const data = await diaryApi.getList({
 						startDate: `${this.year}-${pad(this.month)}-01`,
 						endDate: `${this.year}-${pad(this.month)}-${pad(this.days)}`,
 						keyword: this.keyword || undefined,
-						pageNum: 1,
-						pageSize: 100
+						pageNum: this.pageNum,
+						pageSize: 20
 					})
-					const list = (data && data.list) || []
-					this.diaries = list.map(toModel)
+					const list = ((data && data.list) || []).map(toModel)
+					this.total = (data && data.total) || 0
+					if (reset) {
+						this.diaries = list
+					} else {
+						const ids = {}
+						this.diaries.forEach((d) => {
+							ids[d.id] = true
+						})
+						list.forEach((d) => {
+							if (!ids[d.id]) this.diaries.push(d)
+						})
+					}
 				} catch (e) {
-					this.diaries = []
+					if (reset) {
+						this.diaries = []
+						this.total = 0
+					}
 				} finally {
 					this.loading = false
 				}
+			},
+			/** 滚动到底加载下一页（后端 pageSize 上限 100，这里按 20 分页） */
+			loadMore() {
+				if (this.loading || this.diaries.length >= this.total) return
+				this.pageNum += 1
+				this.loadDiaries(false)
+			},
+			/** 提交生成任务并开始轮询 */
+			async startGenerate() {
+				if (this.gen.active) return
+				const date = this.selectedDate
+				const store = useDiaryStore()
+				this.gen = { active: true, status: 'pending', progress: 0, errorMessage: '' }
+				try {
+					const res = await store.startGenerate(date)
+					if (res && res.diaryId) {
+						this.gen.active = false
+						return this.goDetail({ id: res.diaryId })
+					}
+					if (!res || !res.taskId) throw new Error('任务提交失败')
+					this.runWatch(res.taskId, date)
+				} catch (e) {
+					this.gen = { active: false, status: 'failed', progress: 0, errorMessage: (e && e.message) || '提交失败' }
+				}
+			},
+			async runWatch(taskId, date) {
+				const store = useDiaryStore()
+				const st = await store.watchTask(taskId, (s) => {
+					this.gen.status = s.status || ''
+					this.gen.progress = s.progress || 0
+					this.gen.errorMessage = s.errorMessage || ''
+				})
+				this.gen.active = false
+				if (st.status === 'success') {
+					store.clearSavedTask(date)
+					await this.loadDiaries(true)
+					uni.showToast({ title: '日记已生成', icon: 'success' })
+					const id = st.diaryId || (this.diaries.find((d) => d.belongDate === date) || {}).id
+					if (id) this.goDetail({ id })
+				} else if (st.status === 'failed') {
+					this.gen.status = 'failed'
+					this.gen.errorMessage = st.errorMessage || '生成失败，请稍后重试'
+				} else {
+					this.gen.status = ''
+				}
+			},
+			/** 重新进入页面时续查上次的任务 */
+			resumeTask() {
+				const date = this.selectedDate
+				const taskId = useDiaryStore().savedTaskId(date)
+				if (!taskId || this.gen.active) return
+				this.gen = { active: true, status: 'pending', progress: 0, errorMessage: '' }
+				this.runWatch(taskId, date)
 			},
 			/** 翻月：不允许翻到未来月份 */
 			shiftMonth(step) {
@@ -236,7 +350,8 @@
 				this.year = y
 				this.month = m
 				this.selected = y === t.year && m === t.month ? t.day : 1
-				this.loadDiaries()
+				this.gen = { active: false, status: '', progress: 0, errorMessage: '' }
+				this.loadDiaries(true)
 			},
 			pick(day) {
 				this.selected = day
@@ -251,7 +366,7 @@
 			onSearch(e) {
 				this.keyword = (e.detail.value || '').trim()
 				this.selected = 1
-				this.loadDiaries()
+				this.loadDiaries(true)
 			}
 		}
 	}

@@ -50,6 +50,7 @@ public enum ResultCode {
     DIARY_ALREADY_EXISTS(40043, "今日日记已存在"),
     OPERATION_NOT_ALLOWED(40044, "当前不可操作"),
     TASK_NOT_FOUND(40045, "任务不存在"),
+    DIARY_NO_MESSAGE(40046, "当天无可生成消息"),
 
             // ---------- 文件与存储 ----------
     FILE_TOO_LARGE(40050, "文件过大"),
@@ -59,6 +60,7 @@ public enum ResultCode {
     // ---------- 订阅消息 ----------
     SUBSCRIBE_QUOTA_EXCEEDED(40060, "订阅额度不足"),
     SUBSCRIBE_TEMPLATE_INVALID(40061, "订阅模板无效"),
+
 
     // ---------- 系统与第三方 ----------
     SYSTEM_ERROR(50000, "服务器内部错误"),
