@@ -5,7 +5,8 @@ from app.api.deps import verify_internal_key
 import json
 from app.models.request.chat import ChatStreamRequest
 import logging
-
+from app.models.request.diary import DiaryGenerateRequest
+from app.core.chains.diary_chain import generate_diary
 
 app = FastAPI(title = "DayLive AI Service")
 logger = logging.getLogger(__name__)
@@ -43,3 +44,7 @@ async def event_stream(req: ChatStreamRequest):
     except Exception:
         logger.exception("AI流式生成失败")
         yield 'data: {"error":"AI服务暂时不可用"}\n\n'
+
+@app.post("/internal/ai/diary/generate",dependencies=[Depends(verify_internal_key)])
+async def diary_generate(req:DiaryGenerateRequest):
+    return await generate_diary(req)
