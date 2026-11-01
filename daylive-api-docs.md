@@ -579,7 +579,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 
 ---
 
-### 生成状态查询
+### 生成状态查询✅
 
 | 项 | 值 |
 |----|----|
@@ -598,6 +598,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 | progress | integer | 是 | 进度百分比 0-100 |
 | diaryId | long | 否 | 成功后返回日记 ID |
 | errorMessage | string | 否 | 失败时的错误信息 |
+| belongDate | LocalDate | 否 | 失败时的兜底字段 |
 
 ---
 

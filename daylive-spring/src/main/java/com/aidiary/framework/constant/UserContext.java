@@ -1,6 +1,7 @@
 package com.aidiary.framework.constant;
 
-import lombok.Data;
+import com.aidiary.common.exception.BusinessException;
+import com.aidiary.common.result.ResultCode;
 
 /**
  * 当前登录用户上下文(ThreadLocal)
@@ -26,6 +27,16 @@ public class UserContext {
     }
     public static String getRawToken(){
         return RAW_TOKEN.get();
+    }
+
+
+    // 取当前登录用户ID，如果未登录则抛出异常
+    public static Long requireUserId(){
+        Long userId = USER_ID.get();
+        if (userId == null) {
+            throw BusinessException.of(ResultCode.UNAUTHORIZED);
+        }
+        return userId;
     }
 
 

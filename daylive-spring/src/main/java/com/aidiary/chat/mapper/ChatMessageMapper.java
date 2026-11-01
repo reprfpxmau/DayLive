@@ -49,4 +49,7 @@ public interface ChatMessageMapper {
     /** 当天日记置为需重算（仅 status=1 时生效） */
     int markDiaryNeedRegenerate(@Param("userId") Long userId,
                                 @Param("diaryDate") LocalDate diaryDate);
+
+    int countForDiary(@Param("userId") Long userId,
+                       @Param("belongDate") LocalDate belongDate);
 }

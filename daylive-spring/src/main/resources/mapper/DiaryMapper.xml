@@ -26,4 +26,14 @@
         </if>
         ORDER BY diary_date DESC
     </select>
+
+    <select id="selectByDate" resultType="com.aidiary.diary.entity.Diary">
+        SELECT id, user_id, diary_date, title, content, word_count, mood, weather,
+                status, generated_at, version, deleted, created_at, updated_at
+        FROM diary
+        WHERE user_id = #{userId}
+            AND diary_date = #{date}
+            AND deleted = 0
+        LIMIT 1
+    </select>
 </mapper>

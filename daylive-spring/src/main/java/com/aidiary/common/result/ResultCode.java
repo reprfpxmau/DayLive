@@ -49,8 +49,9 @@ public enum ResultCode {
     DIARY_NOT_FOUND(40042, "日记不存在"),
     DIARY_ALREADY_EXISTS(40043, "今日日记已存在"),
     OPERATION_NOT_ALLOWED(40044, "当前不可操作"),
+    TASK_NOT_FOUND(40045, "任务不存在"),
 
-    // ---------- 文件与存储 ----------
+            // ---------- 文件与存储 ----------
     FILE_TOO_LARGE(40050, "文件过大"),
     FILE_TYPE_NOT_SUPPORTED(40051, "文件格式不支持"),
     OSS_SIGN_FAILED(40052, "OSS 签名失败"),
@@ -67,7 +68,7 @@ public enum ResultCode {
     ASR_FAILED(50003, "ASR 识别失败"),
     WECHAT_API_ERROR(50010, "微信接口调用失败"),
     DB_ERROR(50020, "数据库操作失败"),
-    SYSTEM_BUSY(50030, "系统繁忙");
+    SYSTEM_BUSY(50030, "系统繁忙"),;
 
     private final int code;
     private final String message;

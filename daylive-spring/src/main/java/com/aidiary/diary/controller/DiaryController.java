@@ -1,14 +1,15 @@
 package com.aidiary.diary.controller;
 
 import com.aidiary.common.result.Result;
+import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
 import com.aidiary.diary.service.DiaryService;
 import com.aidiary.diary.vo.DiariesPageVO;
+import com.aidiary.diary.vo.DiaryGenerateVO;
+import com.aidiary.diary.vo.DiaryTaskStatusVO;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/diaries")
@@ -20,5 +21,18 @@ public class DiaryController {
     @GetMapping
     public Result<DiariesPageVO> getDiaries(@Valid DiaryQueryDTO query){
         return Result.ok(diaryService.getDiaries(query));
+    }
+
+    /**
+     * 传入需要生成日记的日期，返回任务ID
+     * */
+    @PostMapping("/generate")
+    public Result<DiaryGenerateVO> generate(@RequestBody DiaryGenerateDTO queryDate){
+        return Result.ok(diaryService.generateDiary(queryDate));
+    }
+
+    @GetMapping("/generate/{taskId}")
+    public Result<DiaryTaskStatusVO> generateStatus(@PathVariable Long taskId){
+        return Result.ok(diaryService.getGenerateStatus(taskId));
     }
 }

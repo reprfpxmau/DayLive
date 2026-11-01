@@ -1,27 +1,50 @@
 package com.aidiary.diary.service.impl;
 
 
+import com.aidiary.chat.mapper.ChatMessageMapper;
 import com.aidiary.common.exception.BusinessException;
 import com.aidiary.common.result.ResultCode;
+import com.aidiary.common.utils.DateUtils;
+import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
+import com.aidiary.diary.entity.AsyncTask;
+import com.aidiary.diary.entity.Diary;
+import com.aidiary.diary.mapper.AsyncTaskMapper;
 import com.aidiary.diary.mapper.DiaryMapper;
 import com.aidiary.diary.service.DiaryService;
 import com.aidiary.diary.vo.DiariesPageVO;
+import com.aidiary.diary.vo.DiaryGenerateVO;
+import com.aidiary.diary.vo.DiaryTaskStatusVO;
 import com.aidiary.diary.vo.DiaryVO;
 import com.aidiary.framework.constant.UserContext;
+import com.aidiary.modules.user.entity.User;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @Slf4j
 @Service
 public class DiaryServiceImpl implements DiaryService {
+    /** 任务类型：日记生成 */
+        private static final String TASK_TYPE_DIARY_GENERATE = "diary_generate";
+    /** async_retry_task.status 取值 */
+    private static final int TASK_PENDING = 0;
+    private static final int TASK_SUCCESS = 2;
+
     @Autowired
     private DiaryMapper diaryMapper;
+    @Autowired
+    private ChatMessageMapper chatMessageMapper;
+    @Autowired
+    private AsyncTaskMapper asyncTaskMapper;
+
 
     @Override
     public DiariesPageVO getDiaries(DiaryQueryDTO query){
@@ -41,5 +64,118 @@ public class DiaryServiceImpl implements DiaryService {
         vo.setTotal(page.getTotal());
         vo.setList(page.getList());
         return vo;
+    }
+
+    @Override
+    public DiaryGenerateVO generateDiary(DiaryGenerateDTO queryDate){
+        Long userId = UserContext.requireUserId();
+        // 1.获取需要生成日记的日期 如果为空则使用最后一个已结束的日期
+        LocalDate date = queryDate.getDiaryDate();
+        if (date == null){
+            date = DateUtils.toBelongDate(LocalDateTime.now().minusDays(1));
+        }
+        // 2.查询日期是否存在
+        int msgCount = chatMessageMapper.countForDiary(userId, date);
+        if (msgCount == 0){
+            throw BusinessException.of(ResultCode.MESSAGE_NOT_FOUND);
+        }
+            // 2.1 查询该日期是否已生成日记
+            Diary existing = diaryMapper.selectByDate(userId, date);
+        // 3.防止重复生成 如果active不等于空则已有任务
+        String bizId = userId + ":" + date;
+        AsyncTask active = asyncTaskMapper.selectActiveByBizId("diary_generate",bizId);
+
+        // 4.如果存在则返回任务ID 否则新建异步任务
+        DiaryGenerateVO vo = new DiaryGenerateVO();
+        if (active != null){
+            vo.setTaskId(active.getId());
+        } else {
+            // 4.1 创建异步任务
+            AsyncTask task = AsyncTask.builder()
+                    .taskType("diary_generate")
+                    .bizId(bizId)
+                    .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + date + "\"}")
+                    .status(TASK_PENDING)
+                    .retryCount(0)
+                    .maxRetry(3)
+                    .build();
+            asyncTaskMapper.insert(task);
+            vo.setTaskId(task.getId());
+
+            // 5.TODO 投递给异步执行器
+            // diaryGenerateExecutor.submit(task.getId(),userId,date);
+        }
+        if (existing != null) {
+            vo.setDiaryId(existing.getId());
+            return vo;
+        }
+        return vo;
+    }
+
+    @Override
+    public DiaryTaskStatusVO getGenerateStatus(Long taskId){
+        Long userId = UserContext.requireUserId();
+        // 1.查询任务
+        AsyncTask task = asyncTaskMapper.selectById(taskId);
+        if (task == null || !belongsTo(task.getBizId(), userId)){
+            throw BusinessException.of(ResultCode.TASK_NOT_FOUND);
+        }
+
+        // 2.获取任务状态 如果status为空则默认pending
+            // 2.1 否则根据status的值返回对应状态
+        Integer st = task.getStatus();
+        String statusText = st == null ? "pending" : switch (st){
+            case 1 -> "processing";
+            case 2 -> "success";
+            case 3 -> "failed";
+            default -> "pending";
+        };
+
+        // 3.获取任务进度 如果status为空则默认0  否则根据status的值返回对应进度
+        Integer progress = st == null ? 0 : switch (st){
+            case 1 -> 50;
+            case 2 -> 100;
+            default -> 0;
+        };
+
+        // 4.返回任务状态
+        DiaryTaskStatusVO vo = new DiaryTaskStatusVO();
+        vo.setTaskId(taskId);
+        vo.setStatus(statusText);
+        vo.setProgress(progress);
+        vo.setErrorMessage(task.getErrorMsg());
+
+        // 5.成功后回填diaryId
+        if (st == TASK_SUCCESS){
+            LocalDate date = parseBizDate(task.getBizId());
+            if (date != null){
+                Diary diary = diaryMapper.selectByDate(userId,date);
+                if (diary != null){
+                    vo.setDiaryId(diary.getId());
+                }
+            }
+        }
+        return vo;
+    }
+
+    // 判定该任务是否属于当前用户
+    private boolean belongsTo(String bizId,Long userId){
+        // startsWith意思是判断bizId是否以userId + ":"开头
+        return bizId != null && bizId.startsWith(userId + ":");
+    }
+    // 解析bizId中的日期 非法格式返回null
+    private LocalDate parseBizDate(String bizId){
+        if (bizId == null){
+            return null;
+        }
+        String[] parts = bizId.split(":");
+        if (parts.length < 2){
+            return null;
+        }
+        try {
+            return LocalDate.parse(parts[1]);
+        } catch (DateTimeParseException e){
+            return null;
+        }
     }
 }

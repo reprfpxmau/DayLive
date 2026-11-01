@@ -47,6 +47,16 @@
         LIMIT 1
     </select>
 
+    <select id="countForDiary" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM chat_message
+        WHERE user_id = #{userId}
+            AND belong_date = #{belongDate}
+            AND exclude_from_diary = 0
+            AND content IS NOT NULL
+            AND content != ''
+            AND deleted = 0
+    </select>
 
 
     <update id="softDelete">

@@ -1,0 +1,18 @@
+package com.aidiary.diary.mapper;
+
+import com.aidiary.diary.entity.AsyncTask;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface AsyncTaskMapper {
+
+    // 根据业务ID查询活跃任务
+    AsyncTask selectActiveByBizId(
+                                @Param("taskType") String taskType,
+                                @Param("bizId") String bizId);
+    // 根据ID查询任务
+    AsyncTask selectById(@Param("id") Long id);
+
+    int insert(AsyncTask task);
+}
