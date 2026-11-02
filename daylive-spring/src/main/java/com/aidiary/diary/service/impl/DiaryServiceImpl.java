@@ -13,10 +13,7 @@ import com.aidiary.diary.mapper.AsyncTaskMapper;
 import com.aidiary.diary.mapper.DiaryMapper;
 import com.aidiary.diary.service.DiaryGenerateExecutor;
 import com.aidiary.diary.service.DiaryService;
-import com.aidiary.diary.vo.DiariesPageVO;
-import com.aidiary.diary.vo.DiaryGenerateVO;
-import com.aidiary.diary.vo.DiaryTaskStatusVO;
-import com.aidiary.diary.vo.DiaryVO;
+import com.aidiary.diary.vo.*;
 import com.aidiary.framework.constant.UserContext;
 import com.aidiary.modules.user.entity.User;
 import com.github.pagehelper.PageHelper;
@@ -179,5 +176,24 @@ public class DiaryServiceImpl implements DiaryService {
         } catch (DateTimeParseException e){
             return null;
         }
+    }
+    @Override
+    public TodayDiaryStatusVO getTodayStatus(){
+        Long userId = UserContext.requireUserId();
+
+        LocalDate today = DateUtils.toBelongDate(LocalDateTime.now());
+        Diary diary = diaryMapper.selectByDate(userId, today);
+        TodayDiaryStatusVO vo = new TodayDiaryStatusVO();
+        if (diary == null){
+            vo.setHasDiary(false);
+            vo.setStatus(0);
+            vo.setDiaryId(null);
+        } else {
+            vo.setHasDiary(true);
+            vo.setStatus(diary.getStatus());
+            vo.setDiaryId(diary.getId());
+        }
+        return vo;
+
     }
 }

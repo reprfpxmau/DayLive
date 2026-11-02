@@ -7,6 +7,7 @@ import com.aidiary.diary.service.DiaryService;
 import com.aidiary.diary.vo.DiariesPageVO;
 import com.aidiary.diary.vo.DiaryGenerateVO;
 import com.aidiary.diary.vo.DiaryTaskStatusVO;
+import com.aidiary.diary.vo.TodayDiaryStatusVO;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -34,5 +35,10 @@ public class DiaryController {
     @GetMapping("/generate/{taskId}")
     public Result<DiaryTaskStatusVO> generateStatus(@PathVariable Long taskId){
         return Result.ok(diaryService.getGenerateStatus(taskId));
+    }
+
+    @GetMapping("today/status")
+    public Result<TodayDiaryStatusVO> getTodayStatus(){
+        return Result.ok(diaryService.getTodayStatus());
     }
 }

@@ -5,6 +5,7 @@ import com.aidiary.diary.dto.DiaryQueryDTO;
 import com.aidiary.diary.vo.DiariesPageVO;
 import com.aidiary.diary.vo.DiaryGenerateVO;
 import com.aidiary.diary.vo.DiaryTaskStatusVO;
+import com.aidiary.diary.vo.TodayDiaryStatusVO;
 
 
 public interface DiaryService {
@@ -29,4 +30,10 @@ public interface DiaryService {
      * @return 生成日记任务状态
      */
     DiaryTaskStatusVO getGenerateStatus(Long taskId);
+
+    /**
+     * 查询今日日记状态
+     * @return 今日日记状态
+     */
+    TodayDiaryStatusVO getTodayStatus();
 }
