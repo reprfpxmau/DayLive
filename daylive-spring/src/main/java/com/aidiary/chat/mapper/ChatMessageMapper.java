@@ -52,4 +52,8 @@ public interface ChatMessageMapper {
 
     int countForDiary(@Param("userId") Long userId,
                        @Param("belongDate") LocalDate belongDate);
+
+    /** 查询当天参与日记的消息 用于生成日记 */
+    List<ChatMessage> selectForDiary(@Param("userId") Long userId,
+                                     @Param("belongDate") LocalDate belongDate);
 }

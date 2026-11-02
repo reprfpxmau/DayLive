@@ -18,4 +18,10 @@ public interface DiaryMapper {
     // 根据日期
     Diary selectByDate(@Param("userId") Long userId,
                        @Param("diaryDate") LocalDate diaryDate);
+
+    // 插入日记
+    int insert(Diary diary);
+
+    // 更新已有日记的正文与相关字段
+    int updateContent(Diary diary);
 }

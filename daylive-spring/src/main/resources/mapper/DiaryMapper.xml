@@ -3,6 +3,8 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aidiary.diary.mapper.DiaryMapper">
 
+
+
     <select id="selectDiariesPage" resultType="com.aidiary.diary.vo.DiaryVO">
         SELECT id,diary_date AS belongDate,
                 title,mood,word_count AS wordCount,
@@ -32,8 +34,38 @@
                 status, generated_at, version, deleted, created_at, updated_at
         FROM diary
         WHERE user_id = #{userId}
-            AND diary_date = #{date}
+            AND diary_date = #{diaryDate}
             AND deleted = 0
         LIMIT 1
     </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO diary
+            (user_id, diary_date, title, content, word_count, mood, weather,
+        raw_transcript, generate_type, status, generated_at)
+        VALUES
+            (#{userId}, #{diaryDate}, #{title}, #{content}, #{wordCount},
+            #{mood,jdbcType=VARCHAR}, #{weather,jdbcType=VARCHAR},
+            #{rawTranscript,jdbcType=LONGVARCHAR}, #{generateType}, #{status},
+            #{generatedAt})
+    </insert>
+
+    <update id="updateContent">
+        UPDATE diary
+        SET title = #{title},
+            content = #{content},
+            word_count = #{wordCount},
+            mood = #{mood,jdbcType=VARCHAR},
+            weather = #{weather,jdbcType=VARCHAR},
+            raw_transcript = #{rawTranscript,jdbcType=LONGVARCHAR},
+            status = #{status},
+            generated_at = #{generatedAt},
+            version = version + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+            AND diary_date = #{diaryDate}
+            AND deleted = 0
+    </update>
+
+
 </mapper>

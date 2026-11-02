@@ -1,0 +1,157 @@
+package com.aidiary.diary.service;
+
+import com.aidiary.chat.entity.ChatMessage;
+import com.aidiary.chat.mapper.ChatMessageMapper;
+import com.aidiary.chat.mapper.ChatSessionMapper;
+import com.aidiary.diary.dto.request.DiaryAiRequest;
+import com.aidiary.diary.dto.request.DiaryAiResult;
+import com.aidiary.diary.entity.Diary;
+import com.aidiary.diary.mapper.AsyncTaskMapper;
+import com.aidiary.diary.mapper.DiaryMapper;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+
+import javax.swing.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 日记生成执行器
+ * 该类用于处理日记生成的异步任务
+ * */
+@Slf4j
+@Component
+public class DiaryGenerateExecutor {
+    /** async_retry_task.status */
+    public static final int TASK_PROCESSING = 1; // 任务处理中
+    public static final int TASK_SUCCESS = 2; // 任务成功
+    public static final int TASK_FAILURE = 3; // 任务失败
+    /** diary.status */
+    public static final int DIARY_STATUS_SUCCESS = 1; // 日记生成成功
+    /** chat_session.status */
+    public static final int SESSION_STATUS_GENERATED = 1; // 会话生成成功
+    /** diary.generate_type */
+    public static final int GENERATE_TYPE_AUTO = 1; // 自动生成
+
+    @Autowired
+    private AsyncTaskMapper asyncTaskMapper;
+    @Autowired
+    private ChatMessageMapper chatMessageMapper;
+    @Autowired
+    private ChatSessionMapper chatSessionMapper;
+    @Autowired
+    private DiaryMapper diaryMapper;
+    @Autowired
+    private WebClient aiWebClient;
+
+    @Resource
+    private ThreadPoolTaskExecutor executor;
+    // 提交任务 创建线程
+    public void submit(Long taskId, Long userId, LocalDate date){
+        executor.execute(() -> run(taskId, userId, date));
+        }
+
+    // 执行任务
+    public void run(Long taskId, Long userId, LocalDate date){
+        try {
+            // 1. 更新任务状态为处理中
+            asyncTaskMapper.updateStatus(taskId, TASK_PROCESSING, null);
+            // 2.查询当天对话有效消息
+            List<ChatMessage> rows = chatMessageMapper.selectForDiary(userId, date);
+            if (rows.isEmpty()) {
+                throw new IllegalStateException("当天没有可用的对话内容");
+            }
+            // 3.调用Python生成日记
+            DiaryAiResult result = callPython(userId, date, rows);
+            if (result == null || result.getContent() == null || result.getContent().isBlank()) {
+                throw new IllegalStateException("AI生成日记失败");
+            }
+            // 4.保存日记
+            saveDiary(userId, date, rows, result);
+            // 5.会话设置为已生成
+            chatSessionMapper.updateStatusByDate(userId, date, SESSION_STATUS_GENERATED);
+            // 6.更新任务状态为成功
+            asyncTaskMapper.updateStatus(taskId, TASK_SUCCESS, null);
+            log.info("日记生成成功taskId={}，userId={}，date={}", taskId, userId, date);
+
+        } catch (Exception e) {
+            log.error("日记生成失败taskId={}，userId={}，date={}", taskId, userId, date, e);
+            String errMsg = e.getMessage();
+            if (errMsg == null){
+                errMsg = "未知错误";
+            }else if (errMsg.length() > 2000){
+                errMsg = errMsg.substring(0, 2000);
+            }
+            asyncTaskMapper.updateStatus(taskId, TASK_FAILURE, errMsg);
+        }
+
+
+    }
+    private DiaryAiResult callPython(Long userId, LocalDate date, List<ChatMessage> rows){
+        // 1.构造请求参数DiaryAiRequest
+        DiaryAiRequest req = new DiaryAiRequest();
+        req.setUserId(userId);
+        req.setDiaryDate(date.toString());
+        // 2.将消息转换为DiaryAiRequest.Message列表
+        req.setMessages(rows.stream().map(msg -> {
+            DiaryAiRequest.Message m = new DiaryAiRequest.Message();
+            m.setRole(msg.getRole());
+            m.setContent(msg.getContent());
+            return m;
+        }).toList());
+        // 3.调用AI服务生成日记
+        return aiWebClient.post()
+                .uri("internal/ai/diary/generate")
+                .bodyValue(req)
+                .retrieve()
+                .bodyToMono(DiaryAiResult.class)
+                .block(); // 块式调用，会阻塞等待结果
+    }
+    private void saveDiary(Long userId, LocalDate date, List<ChatMessage> rows, DiaryAiResult result){
+        // 1.判断日记是否存在 不存在则插入日记存在即更新
+        Diary existing = diaryMapper.selectByDate(userId, date);
+            // 1.1 拼接原始对话记录transcript
+            String transcript = buildTranscript(rows);
+
+        if (existing == null){
+            Diary diary = Diary.builder()
+                    .userId(userId)
+                    .diaryDate(date)
+                    .title(result.getTitle())
+                    .content(result.getContent())
+                    .wordCount(result.getWordCount())
+                    .mood(result.getMood())
+                    .weather(result.getWeather())
+                    .rawTranscript(transcript)
+                    .status(DIARY_STATUS_SUCCESS)
+                    .generateType(GENERATE_TYPE_AUTO)
+                    .generatedAt(LocalDateTime.now())
+                    .build();
+            diaryMapper.insert(diary);
+        } else {
+            existing.setTitle(result.getTitle());
+            existing.setContent(result.getContent());
+            existing.setWordCount(result.getWordCount());
+            existing.setMood(result.getMood());
+            existing.setWeather(result.getWeather());
+            existing.setRawTranscript(transcript);
+            existing.setStatus(DIARY_STATUS_SUCCESS);
+            existing.setGeneratedAt(LocalDateTime.now());
+            diaryMapper.updateContent(existing);
+        }
+    }
+    private String buildTranscript(List<ChatMessage> rows){
+        // 1. StringBuilder用于拼接字符串
+        StringBuilder transcript = new StringBuilder();
+        for (ChatMessage msg : rows){
+            transcript.append(msg.getRole()).append(": ").append(msg.getContent()).append("\n");
+        }
+        return transcript.toString();
+    }
+}
+

@@ -36,4 +36,9 @@ public interface ChatSessionMapper {
 
     void decreaseMessageCount(@Param("sessionId") Long sessionId,
                               @Param("delta") int delta);
+
+    /** 按用户 + 日期 更新会话状态 */
+    int updateStatusByDate(@Param("userId") Long userId,
+                           @Param("belongDate") LocalDate belongDate,
+                           @Param("status") Integer status);
 }

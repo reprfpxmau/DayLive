@@ -1,11 +1,18 @@
 package com.aidiary.diary.entity;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class Diary {
     private Long id;
     private Long userId;
@@ -16,8 +23,8 @@ public class Diary {
     private String mood;
     private String weather;
     private String rawTranscript;
-    private String generateType;
-    private String status;
+    private Integer generateType;
+    private Integer status;
     private LocalDateTime generatedAt;
     private Integer version;
     private Boolean isPublic;

@@ -4,6 +4,7 @@
 <mapper namespace="com.aidiary.diary.mapper.AsyncTaskMapper">
 
 
+
     <select id="selectActiveByBizId" resultType="com.aidiary.diary.entity.AsyncTask">
         SELECT id,task_type, biz_id,status,error_msg,created_at,updated_at
         FROM async_retry_task
@@ -29,5 +30,12 @@
             (#{taskType}, #{bizId}, #{payload,jdbcType=LONGVARCHAR}, #{status}, #{retryCount}, #{maxRetry})
     </insert>
 
+    <update id="updateStatus">
+        UPDATE async_retry_task
+        SET status = #{status},
+            error_msg = #{errorMsg,jdbcType=LONGVARCHAR},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
 
 </mapper>

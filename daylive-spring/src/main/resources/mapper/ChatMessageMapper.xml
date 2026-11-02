@@ -58,6 +58,19 @@
             AND deleted = 0
     </select>
 
+    <select id="selectForDiary" resultType="com.aidiary.chat.entity.ChatMessage">
+        SELECT id,msg_id,session_id,user_id,belong_date,role,content,
+            message_type,turn_id,created_at
+        FROM chat_message
+        WHERE user_id = #{userId}
+            AND belong_date = #{belongDate}
+            AND exclude_from_diary = 0
+            AND content IS NOT NULL
+            AND content != ''
+            AND deleted = 0
+        ORDER BY id ASC
+    </select>
+
 
     <update id="softDelete">
         UPDATE chat_message

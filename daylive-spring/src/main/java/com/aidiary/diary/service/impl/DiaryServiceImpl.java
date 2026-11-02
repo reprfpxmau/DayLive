@@ -11,6 +11,7 @@ import com.aidiary.diary.entity.AsyncTask;
 import com.aidiary.diary.entity.Diary;
 import com.aidiary.diary.mapper.AsyncTaskMapper;
 import com.aidiary.diary.mapper.DiaryMapper;
+import com.aidiary.diary.service.DiaryGenerateExecutor;
 import com.aidiary.diary.service.DiaryService;
 import com.aidiary.diary.vo.DiariesPageVO;
 import com.aidiary.diary.vo.DiaryGenerateVO;
@@ -44,6 +45,8 @@ public class DiaryServiceImpl implements DiaryService {
     private ChatMessageMapper chatMessageMapper;
     @Autowired
     private AsyncTaskMapper asyncTaskMapper;
+    @Autowired
+    private DiaryGenerateExecutor diaryGenerateExecutor;
 
 
     @Override
@@ -85,7 +88,7 @@ public class DiaryServiceImpl implements DiaryService {
         String bizId = userId + ":" + date;
         AsyncTask active = asyncTaskMapper.selectActiveByBizId("diary_generate",bizId);
 
-        // 4.如果存在则返回任务ID 否则新建异步任务
+        // 4.如果日记已存在则返回任务ID 否则新建异步任务
         DiaryGenerateVO vo = new DiaryGenerateVO();
         if (active != null){
             vo.setTaskId(active.getId());
@@ -101,13 +104,12 @@ public class DiaryServiceImpl implements DiaryService {
                     .build();
             asyncTaskMapper.insert(task);
             vo.setTaskId(task.getId());
-
-            // 5.TODO 投递给异步执行器
-            // diaryGenerateExecutor.submit(task.getId(),userId,date);
+             // 5.投递给异步执行器
+            diaryGenerateExecutor.submit(task.getId(),userId,date); // 提交给异步执行器
         }
+
         if (existing != null) {
             vo.setDiaryId(existing.getId());
-            return vo;
         }
         return vo;
     }

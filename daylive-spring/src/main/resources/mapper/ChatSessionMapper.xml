@@ -68,4 +68,12 @@
         WHERE id = #{sessionId}
     </update>
 
+    <update id="updateStatusByDate">
+        UPDATE chat_session
+        SET status = #{status}
+        WHERE user_id = #{userId}
+            AND diary_date = #{belongDate}
+            AND deleted = 0
+    </update>
+
 </mapper>
