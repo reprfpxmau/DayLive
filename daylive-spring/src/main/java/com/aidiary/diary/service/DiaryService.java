@@ -2,10 +2,7 @@ package com.aidiary.diary.service;
 
 import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
-import com.aidiary.diary.vo.DiariesPageVO;
-import com.aidiary.diary.vo.DiaryGenerateVO;
-import com.aidiary.diary.vo.DiaryTaskStatusVO;
-import com.aidiary.diary.vo.TodayDiaryStatusVO;
+import com.aidiary.diary.vo.*;
 
 
 public interface DiaryService {
@@ -36,4 +33,11 @@ public interface DiaryService {
      * @return 今日日记状态
      */
     TodayDiaryStatusVO getTodayStatus();
+
+    /**
+     * 获取日记详情
+      * @param diaryId 日记ID
+     * @return 日记详情
+     */
+    DiaryDetailVO getDiaryDetail(Long diaryId);
 }

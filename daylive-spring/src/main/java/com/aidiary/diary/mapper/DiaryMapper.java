@@ -24,4 +24,8 @@ public interface DiaryMapper {
 
     // 更新已有日记的正文与相关字段
     int updateContent(Diary diary);
+
+    // 根据ID查询日记
+    Diary selectDetailById(@Param("id") Long id,
+                           @Param("userId")Long userId);
 }

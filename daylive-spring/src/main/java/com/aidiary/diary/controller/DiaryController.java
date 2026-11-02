@@ -4,10 +4,7 @@ import com.aidiary.common.result.Result;
 import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
 import com.aidiary.diary.service.DiaryService;
-import com.aidiary.diary.vo.DiariesPageVO;
-import com.aidiary.diary.vo.DiaryGenerateVO;
-import com.aidiary.diary.vo.DiaryTaskStatusVO;
-import com.aidiary.diary.vo.TodayDiaryStatusVO;
+import com.aidiary.diary.vo.*;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -40,5 +37,10 @@ public class DiaryController {
     @GetMapping("today/status")
     public Result<TodayDiaryStatusVO> getTodayStatus(){
         return Result.ok(diaryService.getTodayStatus());
+    }
+
+    @GetMapping("{id}")
+    public Result<DiaryDetailVO> getDiaryDetail(@PathVariable Long id){
+        return Result.ok(diaryService.getDiaryDetail(id));
     }
 }

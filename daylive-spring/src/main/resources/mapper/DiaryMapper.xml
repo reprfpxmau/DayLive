@@ -39,6 +39,18 @@
         LIMIT 1
     </select>
 
+    <select id="selectDetailById" resultType="com.aidiary.diary.entity.Diary">
+        SELECT id, user_id, diary_date, title, content, word_count, mood, weather,
+            raw_transcript, generate_type, status, generated_at, version,
+            is_public, deleted, created_at, updated_at
+        FROM diary
+        WHERE id = #{id}
+            AND user_id = #{userId}
+            AND deleted = 0
+        LIMIT 1
+
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO diary
             (user_id, diary_date, title, content, word_count, mood, weather,

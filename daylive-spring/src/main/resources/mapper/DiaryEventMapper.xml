@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aidiary.diary.mapper.DiaryEventMapper">
+
+
+    <select id="selectByDiaryId" resultType="com.aidiary.diary.entity.DiaryEvent">
+        SELECT id, diary_id, user_id, source_turn_id, event_type, event_name,
+            event_time, event_date, event_location, people_involved,
+            emotion, summary, created_at, deleted
+        FROM diary_event
+        WHERE diary_id = #{diaryId}
+            AND deleted = 0
+        ORDER BY event_time ASC,id ASC
+    </select>
+</mapper>

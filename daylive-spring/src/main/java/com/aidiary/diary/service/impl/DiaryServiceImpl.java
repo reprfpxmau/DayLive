@@ -9,13 +9,14 @@ import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
 import com.aidiary.diary.entity.AsyncTask;
 import com.aidiary.diary.entity.Diary;
+import com.aidiary.diary.entity.DiaryEvent;
 import com.aidiary.diary.mapper.AsyncTaskMapper;
+import com.aidiary.diary.mapper.DiaryEventMapper;
 import com.aidiary.diary.mapper.DiaryMapper;
 import com.aidiary.diary.service.DiaryGenerateExecutor;
 import com.aidiary.diary.service.DiaryService;
 import com.aidiary.diary.vo.*;
 import com.aidiary.framework.constant.UserContext;
-import com.aidiary.modules.user.entity.User;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +25,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -36,6 +39,12 @@ public class DiaryServiceImpl implements DiaryService {
     private static final int TASK_PENDING = 0;
     private static final int TASK_SUCCESS = 2;
 
+    /** 日期时间格式化器 */
+    private static final DateTimeFormatter DATE_TIME_FMT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter TIME_FMT =
+            DateTimeFormatter.ofPattern("HH:mm");
+
     @Autowired
     private DiaryMapper diaryMapper;
     @Autowired
@@ -44,7 +53,8 @@ public class DiaryServiceImpl implements DiaryService {
     private AsyncTaskMapper asyncTaskMapper;
     @Autowired
     private DiaryGenerateExecutor diaryGenerateExecutor;
-
+    @Autowired
+    private DiaryEventMapper diaryEventMapper;
 
     @Override
     public DiariesPageVO getDiaries(DiaryQueryDTO query){
@@ -194,6 +204,45 @@ public class DiaryServiceImpl implements DiaryService {
             vo.setDiaryId(diary.getId());
         }
         return vo;
+    }
+    @Override
+    public DiaryDetailVO getDiaryDetail(Long id){
+        Long userId = UserContext.requireUserId();
 
+        // 1.查询日记详情
+        Diary diary = diaryMapper.selectDetailById(id,userId);
+        if (diary == null){
+            throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
+        }
+        // 2.查询事件表
+        List<DiaryEvent> events = diaryEventMapper.selectByDiaryId(diary.getId());
+        List<DiaryEventVO> eventVOs = new ArrayList<>(events.size());
+        for (DiaryEvent e : events){
+            DiaryEventVO ev = DiaryEventVO.builder()
+                    .eventType(e.getEventType())
+                    .eventName(e.getEventName())
+                    .eventTime(e.getEventTime() == null
+                            ? null : e.getEventTime().format(TIME_FMT))
+                    .location(e.getEventLocation())
+                    .emotion(e.getEmotion())
+                    .summary(e.getSummary())
+                    .build();
+            eventVOs.add(ev);
+        }
+        DiaryDetailVO vo = DiaryDetailVO.builder()
+                .id(diary.getId())
+                .belongDate(diary.getDiaryDate() == null ? null : diary.getDiaryDate().toString())
+                .title(diary.getTitle())
+                .content(diary.getContent())
+                .mood(diary.getMood())
+                .weather(diary.getWeather())
+                .wordCount(diary.getWordCount())
+                .status(diary.getStatus())
+                .aigcMarked(1)
+                .generatedAt(diary.getGeneratedAt() == null ? null : diary.getGeneratedAt().format(DATE_TIME_FMT))
+                .createdAt(diary.getCreatedAt() == null ? null : diary.getCreatedAt().format(DATE_TIME_FMT))
+                .events(eventVOs)
+                .build();
+        return vo;
     }
 }
