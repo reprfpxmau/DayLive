@@ -193,3 +193,38 @@
 	font-size: 26rpx;
 	color: var(--ink-2);
 }
+
+/* 今日日记状态条 */
+.diarybar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin: 12rpx 32rpx 0;
+	padding: 16rpx 24rpx;
+	background: var(--card-warm);
+	border: 2rpx solid var(--line-soft);
+	border-radius: 22rpx;
+}
+.diarybar--done {
+	background: var(--primary-softer);
+	border-color: var(--primary-soft);
+}
+.diarybar__icon {
+	width: 36rpx;
+	height: 36rpx;
+	margin-right: 12rpx;
+}
+.diarybar__t {
+	font-size: 26rpx;
+	color: var(--ink-2);
+}
+.diarybar__a {
+	font-size: 26rpx;
+	font-weight: 700;
+	color: var(--primary-deep);
+}
+.diarybar__chev {
+	width: 28rpx;
+	height: 28rpx;
+	margin-left: 6rpx;
+}

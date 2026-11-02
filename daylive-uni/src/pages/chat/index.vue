@@ -29,7 +29,15 @@
 			</view>
 		</view>
 
-		<!-- 空状态：今天还没聊过 -->
+		<!-- 今日日记状态：未生成时可从这里直接触发生成 -->
+		<view class="diarybar" :class="{ 'diarybar--done': todayDiary.hasDiary && todayDiary.status === 1 }" @tap="onDiaryTap">
+			<image class="diarybar__icon" src="/static/icons/icon-doc.png" mode="aspectFit" />
+			<text class="diarybar__t">{{ diaryText }}</text>
+			<view class="dl-fill"></view>
+			<text class="diarybar__a">{{ diaryAction }}</text>
+			<image class="diarybar__chev" src="/static/icons/icon-chevron.png" mode="aspectFit" />
+		</view>
+
 		<view v-if="!messages.length" class="guide dl-tab-page">
 			<CloudMascot :size="280" />
 			<text class="guide__title rise">今天想聊些什么呢？</text>
@@ -79,6 +87,7 @@
 	import ChatInput from '@/components/chat/ChatInput.vue'
 	import { GUIDE_QUESTIONS } from '@/config/constants.js'
 	import * as chatApi from '@/api/chat'
+	import * as diaryApi from '@/api/diary'
 	import { createDeltaAccumulator } from '@/utils/ai'
 	import { useUserStore } from '@/store/modules/user'
 	import { useDiaryStore } from '@/store/modules/diary'
@@ -106,6 +115,7 @@
 				task: null,
 				belongDate: '',
 				messageCount: 0,
+				todayDiary: { hasDiary: false, status: 0, diaryId: null },
 				messages: []
 			}
 		},
@@ -123,6 +133,20 @@
 			showQuick() {
 				const last = this.messages[this.messages.length - 1]
 				return !!last && last.role === 'ai' && !last.streaming
+			},
+			/** 今日日记状态文案（hasDiary=false 时 status 也为 0，必须分开判断） */
+			diaryText() {
+				const d = this.todayDiary
+				if (!d.hasDiary) return '今天还没有日记'
+				const map = { 0: '今天的日记生成中', 1: '今天的日记已生成', 2: '今天的日记生成失败', 3: '今天的日记需要重算' }
+				return map[d.status] || '今天的日记'
+			},
+			diaryAction() {
+				const d = this.todayDiary
+				if (!d.hasDiary) return '生成'
+				if (d.status === 1) return '查看'
+				if (d.status === 0) return '生成中'
+				return '重新生成'
 			}
 		},
 		onShow() {
@@ -134,10 +158,31 @@
 			this.task = null
 		},
 		methods: {
-			/** 进入页面 / 切回 tab 时，先用今日时间线定位归属日期，再拉当天消息 */
+			/** 进入页面 / 切回 tab 时：今日时间线 + 消息列表 + 今日日记状态 */
 			async refresh() {
 				await this.loadToday()
 				await this.loadMessages()
+				this.loadTodayDiaryStatus()
+			},
+			/** 今日日记状态：是否已生成 / 生成中 / 失败 / 需重算 */
+			async loadTodayDiaryStatus() {
+				if (!useUserStore().isLogin) return
+				try {
+					const data = await diaryApi.getTodayStatus()
+					if (data) this.todayDiary = data
+				} catch (e) {
+					/* 静默：状态条保持默认 */
+				}
+			},
+			/** 点状态条：没有就生成，已生成看详情，生成中提示，失败/需重算重新生成 */
+			onDiaryTap() {
+				const d = this.todayDiary
+				if (!d.hasDiary) return this.generateDiary(this.belongDate)
+				if (d.status === 1 && d.diaryId) {
+					return uni.navigateTo({ url: `/pages-sub/diary-sub/diary-detail/index?id=${d.diaryId}` })
+				}
+				if (d.status === 0) return uni.showToast({ title: '日记正在生成中，请稍候', icon: 'none' })
+				this.generateDiary(this.belongDate)
 			},
 			/** 今日时间线：拿服务端的归属日期与消息数 */
 			async loadToday() {
@@ -442,7 +487,9 @@
 					}
 					if (!res || !res.taskId) return uni.showToast({ title: '任务提交失败', icon: 'none' })
 					uni.showToast({ title: '正在生成日记…', icon: 'none' })
+					this.loadTodayDiaryStatus()
 					const st = await diaryStore.watchTask(res.taskId)
+					this.loadTodayDiaryStatus()
 					if (st.status === 'success') {
 						diaryStore.clearSavedTask(d)
 						if (st.diaryId) {
