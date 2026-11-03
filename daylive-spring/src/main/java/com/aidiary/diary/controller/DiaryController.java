@@ -1,8 +1,10 @@
 package com.aidiary.diary.controller;
 
 import com.aidiary.common.result.Result;
+import com.aidiary.common.vo.OkVO;
 import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
+import com.aidiary.diary.dto.DiaryUpdateDTO;
 import com.aidiary.diary.service.DiaryService;
 import com.aidiary.diary.vo.*;
 import jakarta.validation.Valid;
@@ -42,5 +44,11 @@ public class DiaryController {
     @GetMapping("{id}")
     public Result<DiaryDetailVO> getDiaryDetail(@PathVariable Long id){
         return Result.ok(diaryService.getDiaryDetail(id));
+    }
+
+    @PutMapping("{id}")
+    public Result<OkVO> updateDiary(@PathVariable Long id,
+                                    @RequestBody DiaryUpdateDTO updateDTO){
+        return Result.ok(diaryService.updateDiary(id, updateDTO));
     }
 }

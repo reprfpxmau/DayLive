@@ -79,5 +79,21 @@
             AND deleted = 0
     </update>
 
+    <update id="updateDetail">
+        UPDATE diary
+        <set>
+            <if test="dto.title != null">title = #{dto.title},</if>
+            <if test="dto.content != null">content = #{dto.content},</if>
+            <if test="dto.mood != null">mood = #{dto.mood},</if>
+            <if test="dto.weather != null">weather = #{dto.weather},</if>
+            <if test="wordCount != null">word_count = #{wordCount},</if>
+            version = version + 1,
+        </set>
+        WHERE user_id = #{userId}
+            AND id = #{id}
+        AND deleted = 0
+    </update>
+
+
 
 </mapper>

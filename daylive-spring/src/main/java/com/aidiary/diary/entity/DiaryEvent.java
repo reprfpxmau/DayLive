@@ -14,6 +14,7 @@ public class DiaryEvent {
     private Long id;
     private Long diaryId;
     private Long userId;
+    private String sourceTurnId;
     private String eventType;
     private String eventName;
     private LocalDateTime eventTime;

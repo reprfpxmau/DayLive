@@ -1,7 +1,9 @@
 package com.aidiary.diary.service;
 
+import com.aidiary.common.vo.OkVO;
 import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
+import com.aidiary.diary.dto.DiaryUpdateDTO;
 import com.aidiary.diary.vo.*;
 
 
@@ -40,4 +42,9 @@ public interface DiaryService {
      * @return 日记详情
      */
     DiaryDetailVO getDiaryDetail(Long diaryId);
+
+    /**
+     *
+     * */
+    OkVO updateDiary(Long diaryId, DiaryUpdateDTO updateDTO);
 }

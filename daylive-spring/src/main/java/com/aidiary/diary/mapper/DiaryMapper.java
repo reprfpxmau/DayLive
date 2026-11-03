@@ -1,7 +1,9 @@
 package com.aidiary.diary.mapper;
 
 import com.aidiary.diary.dto.DiaryQueryDTO;
+import com.aidiary.diary.dto.DiaryUpdateDTO;
 import com.aidiary.diary.entity.Diary;
+import com.aidiary.diary.entity.DiaryEvent;
 import com.aidiary.diary.vo.DiaryVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -28,4 +30,13 @@ public interface DiaryMapper {
     // 根据ID查询日记
     Diary selectDetailById(@Param("id") Long id,
                            @Param("userId")Long userId);
+
+    // 更新日记
+    int updateDetail(@Param("userId") Long userId,
+                         @Param("id") Long id,
+                         @Param("dto") DiaryUpdateDTO dto,
+                         @Param("wordCount") Integer wordCount);
+
+
+
 }

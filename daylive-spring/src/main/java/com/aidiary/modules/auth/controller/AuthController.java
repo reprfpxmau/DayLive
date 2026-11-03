@@ -1,6 +1,7 @@
 package com.aidiary.modules.auth.controller;
 
 import com.aidiary.common.result.Result;
+import com.aidiary.common.vo.OkVO;
 import com.aidiary.modules.auth.dto.LoginByCodeDTO;
 import com.aidiary.modules.auth.dto.RefreshTokenDTO;
 import com.aidiary.modules.auth.service.AuthService;
@@ -30,10 +31,10 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public Result<Void> logout(
+    public Result<OkVO> logout(
             @RequestHeader(value = "Authorization",required=false)
                                    String authorization){
         authService.logout(authorization);
-        return Result.ok();
+        return Result.ok(OkVO.of());
     }
 }

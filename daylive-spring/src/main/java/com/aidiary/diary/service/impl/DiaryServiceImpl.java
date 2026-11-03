@@ -5,8 +5,11 @@ import com.aidiary.chat.mapper.ChatMessageMapper;
 import com.aidiary.common.exception.BusinessException;
 import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.DateUtils;
+import com.aidiary.common.vo.OkVO;
+import com.aidiary.diary.dto.DiaryEventDTO;
 import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
+import com.aidiary.diary.dto.DiaryUpdateDTO;
 import com.aidiary.diary.entity.AsyncTask;
 import com.aidiary.diary.entity.Diary;
 import com.aidiary.diary.entity.DiaryEvent;
@@ -22,9 +25,11 @@ import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -244,5 +249,67 @@ public class DiaryServiceImpl implements DiaryService {
                 .events(eventVOs)
                 .build();
         return vo;
+    }
+
+    @Transactional
+    @Override
+    public OkVO updateDiary(Long id, DiaryUpdateDTO dto){
+        Long userId = UserContext.requireUserId();
+        // 1.判断日记是否存在
+        Diary diary = diaryMapper.selectDetailById(id, userId);
+        if (diary == null){
+            throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
+        }
+        // 2.重新统计正文数
+        Integer wordCount = dto.getContent() == null ? null : countChars(dto.getContent());
+        // 3.更新日记
+        diaryMapper.updateDetail(userId,id,dto,wordCount);
+
+        // 4.全量替换events 先删除再插入
+        if (dto.getEvents() != null){
+            // 4.1 删除
+            diaryEventMapper.deleteEventsByDiaryId(diary.getId());
+            if (!dto.getEvents().isEmpty()){
+                // 4.2 插入
+                List<DiaryEvent> events = buildEvents(diary, dto.getEvents());
+                diaryEventMapper.batchInsert(events);
+            }
+        }
+        return OkVO.of();
+    }
+
+    /** 统计正文数 */
+    private Integer countChars(String content){
+        return content.replaceAll("\\s", "").length();
+    }
+    // 构建事件列表
+    private List<DiaryEvent> buildEvents(Diary diary, List<DiaryEventDTO> eventDTOs){
+        List<DiaryEvent> list = new ArrayList<>(eventDTOs.size());
+        for (DiaryEventDTO dto : eventDTOs){
+            DiaryEvent event = new DiaryEvent();
+            event.setDiaryId(diary.getId());
+            event.setUserId(diary.getUserId());
+            event.setSourceTurnId("manual");
+            event.setEventType(dto.getEventType());
+            event.setEventName(dto.getEventName());
+            event.setEventTime(toEventTime(diary.getDiaryDate(), dto.getEventTime()));
+            event.setEventDate(diary.getDiaryDate());
+            event.setEventLocation(dto.getLocation());
+            event.setEmotion(dto.getEmotion());
+            event.setSummary(dto.getSummary());
+            list.add(event);
+        }
+        return list;
+    }
+    // 将日期和时间字符串转换为LocalDateTime
+    private LocalDateTime toEventTime(LocalDate date,String hhmm){
+        if (date == null || hhmm == null || hhmm.isBlank()){
+            return null;
+        }
+        try {
+            return LocalDateTime.of(date, LocalTime.parse(hhmm));
+        } catch (Exception e){
+            return null;
+        }
     }
 }

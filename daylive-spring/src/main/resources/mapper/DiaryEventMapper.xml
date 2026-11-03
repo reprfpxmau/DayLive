@@ -13,4 +13,26 @@
             AND deleted = 0
         ORDER BY event_time ASC,id ASC
     </select>
+
+    <update id="deleteEventsByDiaryId">
+        UPDATE diary_event
+        SET deleted = UNIX_TIMESTAMP()
+        WHERE diary_id = #{diaryId}
+        AND deleted = 0
+    </update>
+
+    <insert id="batchInsert">
+        INSERT INTO diary_event
+        (diary_id, user_id, source_turn_id, event_type, event_name,
+        event_time, event_date, event_location, emotion, summary)
+        VALUES
+        <foreach collection="list" item="e" separator=",">
+            (#{e.diaryId}, #{e.userId}, #{e.sourceTurnId},
+            #{e.eventType}, #{e.eventName},
+            #{e.eventTime,jdbcType=TIMESTAMP}, #{e.eventDate},
+            #{e.eventLocation,jdbcType=VARCHAR},
+            #{e.emotion,jdbcType=VARCHAR}, #{e.summary,jdbcType=VARCHAR})
+        </foreach>
+    </insert>
+
 </mapper>

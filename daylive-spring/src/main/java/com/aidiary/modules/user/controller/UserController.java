@@ -1,6 +1,7 @@
 package com.aidiary.modules.user.controller;
 
 import com.aidiary.common.result.Result;
+import com.aidiary.common.vo.OkVO;
 import com.aidiary.modules.user.dto.BindPhoneDTO;
 import com.aidiary.modules.user.vo.OverviewVO;
 import com.aidiary.modules.user.dto.RemindUpdateDTO;
@@ -30,9 +31,9 @@ public class UserController {
     }
 
     @PutMapping("/info")
-    public Result<Void> update(@RequestBody UserUpdateDTO dto){
+    public Result<OkVO> update(@RequestBody UserUpdateDTO dto){
         userService.updateUserInfo(dto);
-        return Result.ok();
+        return Result.ok(OkVO.of());
     }
 
     @PostMapping("/phone")
