@@ -50,8 +50,11 @@
 			<!-- 最近的日记 -->
 			<SectionHeader title="最近的日记" more="查看全部" @more="goDiary" />
 			<DiaryCard v-for="(d, i) in recent" :key="d.id" class="rise" :class="`rise-${4 + i}`"
-				:date="d.date" :title="d.title" :summary="d.summary" :mood-id="d.moodId" :tags="d.tags"
-				:image="d.image" @tap="goDetail(d)" />
+				:date="d.date" :title="d.title" :summary="d.summary" :mood-id="d.moodId"
+				@tap="goDetail(d)" />
+			<view v-if="!recent.length" class="recent-empty">
+				<text class="recent-empty__t">还没有日记，去和 AI 小暖聊聊吧</text>
+			</view>
 
 			<view class="foot">
 				<text class="foot__t">每一次对话，都是一段珍贵的记忆</text>
@@ -68,8 +71,24 @@
 	import DiaryCard from '@/components/diary/DiaryCard.vue'
 	import { useUserStore } from '@/store/modules/user'
 	import * as userApi from '@/api/user'
+	import * as diaryApi from '@/api/diary'
+	import { moodIdOf } from '@/config/constants.js'
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+	const STATUS = { 0: '生成中', 2: '生成失败', 3: '需重算' }
+
+	/** 后端 DiaryVO → 首页最近日记卡片 */
+	function toRecent(d) {
+		const date = String(d.belongDate || '')
+		const dt = new Date(`${date}T00:00:00`)
+		return {
+			id: d.id,
+			date: `${dt.getMonth() + 1}月${dt.getDate()}日 ${WEEK[dt.getDay()]}`,
+			title: d.title || '未命名日记',
+			summary: STATUS[d.status] || `${d.wordCount || 0} 字`,
+			moodId: moodIdOf(d.mood)
+		}
+	}
 
 	export default {
 		components: { NavBar, CloudMascot, SectionHeader, DiaryCard },
@@ -83,26 +102,7 @@
 					{ id: 'quote', label: '每日一句', icon: '/static/icons/icon-quote.png', action: 'quote' }
 				],
 				quote: '把日子过成自己喜欢的样子，慢慢来，也是在往前走。',
-				recent: [
-					{
-						id: 3,
-						date: '9月19日 周五',
-						title: '和朋友一起吃饭',
-						summary: '今天和大熊一起吃饭，聊了很多上学时候的事，回忆像糖一样甜。',
-						moodId: 'happy',
-						tags: ['朋友', '美食'],
-						image: '/static/images/diary-dinner.png'
-					},
-					{
-						id: 2,
-						date: '9月17日 周三',
-						title: '工作有些小压力',
-						summary: '项目排期被压缩了，有点喘不过气，但还是决定把事情一件一件做完。',
-						moodId: 'anxious',
-						tags: ['工作'],
-						image: '/static/images/diary-work.png'
-					}
-				]
+				recent: []
 			}
 		},
 		computed: {
@@ -121,8 +121,19 @@
 		},
 		onShow() {
 			this.loadOverview()
+			this.loadRecent()
 		},
 		methods: {
+			/** 最近日记：取最新 2 篇（GET /api/diaries） */
+			async loadRecent() {
+				if (!useUserStore().isLogin) return
+				try {
+					const data = await diaryApi.getList({ pageNum: 1, pageSize: 2 })
+					this.recent = ((data && data.list) || []).map(toRecent)
+				} catch (e) {
+					this.recent = []
+				}
+			},
 			/** 统计概览：只取日记总数用于「已经记录 N 篇」 */
 			async loadOverview() {
 				if (!useUserStore().isLogin) return

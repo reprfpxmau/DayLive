@@ -1,50 +1,52 @@
 <template>
-	<!-- 日记详情：展示单篇 AI 日记（日期/天气 → 心情 → 标题 → 封面 → 正文 → 事件标签 → 原始对话入口） -->
+	<!-- 日记详情：展示单篇 AI 日记（日期/天气 → 心情 → 标题 → 正文 → 事件标签） -->
 	<view class="dl-page detail">
 		<view class="dl-pad">
 			<!-- 日期 / 天气 -->
 			<view class="dhead rise">
-				<text class="dhead__date">2025年9月21日 周日</text>
-				<text class="dhead__weather">晴 22°</text>
+				<text class="dhead__date">{{ dateText }}</text>
+				<text v-if="diary && diary.weather && diary.weather !== '未知'" class="dhead__weather">{{ diary.weather }}</text>
 			</view>
 
-			<!-- 心情 -->
-			<view class="dmood rise rise-1">
-				<MoodTag size="md" mood-id="happy" />
+			<view v-if="loading" class="dstate">
+				<text class="dstate__t">加载中…</text>
 			</view>
 
-			<!-- 大标题 -->
-			<text class="dtitle rise rise-2">和朋友一起吃饭</text>
-
-			<!-- 封面图 -->
-			<image class="dcover rise rise-3" src="/static/images/diary-dinner.png" mode="aspectFill" />
-
-			<!-- 正文 + AI 标识 -->
-			<view class="dbody rise rise-4">
-				<view class="dl-tag dai">AI 生成</view>
-				<text class="dbody__p">{{ content }}</text>
+			<view v-else-if="!diary" class="dstate">
+				<text class="dstate__t">日记不存在或已被删除</text>
 			</view>
 
-			<!-- 事件标签 -->
-			<view class="dtags rise rise-5">
-				<EventTag v-for="t in tags" :key="t" :text="t" />
-			</view>
-
-			<!-- 查看原始对话 -->
-			<view class="dl-card dsrc rise rise-6" @tap="onSource">
-				<view class="dl-tile dsrc__tile">
-					<image class="dl-tile__img" src="/static/icons/icon-quote.png" mode="aspectFit" />
+			<template v-else>
+				<!-- 心情 -->
+				<view class="dmood rise rise-1">
+					<MoodTag size="md" :mood-id="moodId" />
 				</view>
-				<view class="dsrc__txt">
-					<text class="dsrc__t">查看原始对话</text>
-					<text class="dsrc__s">由 9月19日 的对话生成</text>
+
+				<!-- 大标题 -->
+				<text class="dtitle rise rise-2">{{ diary.title || '未命名日记' }}</text>
+
+				<!-- 正文 + AI 标识 -->
+				<view class="dbody rise rise-4">
+					<view v-if="diary.aigcMarked === 1" class="dl-tag dai">AI 生成</view>
+					<text v-for="(p, i) in paragraphs" :key="i" class="dbody__p">{{ p }}</text>
+					<text v-if="!paragraphs.length" class="dbody__p">这篇日记还没有内容</text>
 				</view>
-				<image class="dsrc__chev" src="/static/icons/icon-chevron.png" mode="aspectFit" />
-			</view>
+
+				<!-- 事件标签（后端事件表可能为空） -->
+				<view v-if="tags.length" class="dtags rise rise-5">
+					<EventTag v-for="t in tags" :key="t" :text="t" />
+				</view>
+
+				<!-- 统计信息 -->
+				<view class="dmeta rise rise-6">
+					<text class="dmeta__t">{{ diary.wordCount || 0 }} 字</text>
+					<text v-if="diary.generatedAt" class="dmeta__t">生成于 {{ diary.generatedAt }}</text>
+				</view>
+			</template>
 		</view>
 
 		<!-- 底部固定操作栏 -->
-		<view class="dfoot">
+		<view v-if="diary" class="dfoot">
 			<view class="dl-btn dl-btn--primary dfoot__main" @tap="onEdit">
 				<image class="dfoot__icon" src="/static/icons/icon-edit.png" mode="aspectFit" />
 				<text>编辑</text>
@@ -64,21 +66,76 @@
 <script>
 	import MoodTag from '@/components/diary/MoodTag.vue'
 	import EventTag from '@/components/diary/EventTag.vue'
+	import { useUserStore } from '@/store/modules/user'
+	import * as diaryApi from '@/api/diary'
+	import { moodIdOf } from '@/config/constants.js'
+
+	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 	export default {
 		components: { MoodTag, EventTag },
 		data() {
 			return {
 				diaryId: '',
-				tags: ['朋友', '美食', '开心'],
-				content: '今天和大熊一起吃饭，聊了很多上学时候的事，那些回忆像糖一样甜。我们也聊到各自的计划，互相打气、互相鼓励，真诚的陪伴让我们的关系更紧密。希望以后还能有更多这样温暖的时光。'
+				loading: true,
+				diary: null
+			}
+		},
+		computed: {
+			/** YYYY-MM-DD → 2026年10月19日 周一 */
+			dateText() {
+				const d = this.diary && this.diary.belongDate
+				if (!d) return ''
+				const dt = new Date(`${d}T00:00:00`)
+				return `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日 ${WEEK[dt.getDay()]}`
+			},
+			/** 正文按空行/换行拆段 */
+			paragraphs() {
+				const c = (this.diary && this.diary.content) || ''
+				return c
+					.split(/\n+/)
+					.map((s) => s.trim())
+					.filter((s) => s)
+			},
+			/** 后端 mood 可能是中文（焦虑），统一转成组件 id */
+			moodId() {
+				return moodIdOf(this.diary && this.diary.mood)
+			},
+			/** 事件名称作为标签（事件表未建时为空） */
+			tags() {
+				const evs = (this.diary && this.diary.events) || []
+				return evs.map((e) => e.eventName || e.eventType).filter((t) => !!t)
 			}
 		},
 		onLoad(options) {
-			// 本项目仅使用 mock 数据，参数只做记录
-			this.diaryId = options && options.id ? options.id : ''
+			this.diaryId = (options && options.id) || ''
+		},
+		onShow() {
+			// 编辑返回后重新拉一次，保证内容最新
+			this.loadDetail()
 		},
 		methods: {
+			async loadDetail() {
+				if (!this.diaryId) {
+					this.loading = false
+					this.diary = null
+					return
+				}
+				if (!useUserStore().isLogin) {
+					this.loading = false
+					return
+				}
+				this.loading = true
+				try {
+					const data = await diaryApi.getDetail(this.diaryId)
+					this.diary = data || null
+				} catch (e) {
+					this.diary = null
+					uni.showToast({ title: (e && e.message) || '日记不存在', icon: 'none' })
+				} finally {
+					this.loading = false
+				}
+			},
 			onEdit() {
 				uni.navigateTo({ url: `/pages-sub/diary-sub/diary-edit/index?id=${this.diaryId}` })
 			},
@@ -98,9 +155,6 @@
 						}
 					}
 				})
-			},
-			onSource() {
-				uni.showToast({ title: '该日记由 9月19日 的对话生成', icon: 'none' })
 			}
 		}
 	}

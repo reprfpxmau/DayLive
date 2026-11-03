@@ -18,6 +18,21 @@ export const MOOD_MAP = MOODS.reduce((acc, m) => {
 	return acc
 }, {})
 
+const MOOD_BY_NAME = MOODS.reduce((acc, m) => {
+	acc[m.name] = m.id
+	return acc
+}, {})
+
+/**
+ * 后端 mood 可能是枚举 id（happy）也可能是中文（焦虑），统一转成组件用的 id
+ * @param {string} raw
+ * @returns {string} 命中的心情 id，未命中返回 calm
+ */
+export function moodIdOf(raw) {
+	if (!raw) return 'calm'
+	return MOOD_MAP[raw] ? raw : MOOD_BY_NAME[raw] || 'calm'
+}
+
 /** 事件标签（日记自动提取 / 手动编辑都从这里选） */
 export const EVENT_TAGS = ['朋友', '美食', '开心', '工作', '电影', '旅行', '运动', '家人', '学习', '情绪']
 

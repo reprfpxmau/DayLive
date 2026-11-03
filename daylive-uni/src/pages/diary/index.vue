@@ -96,7 +96,7 @@
 	import NavBar from '@/components/common/NavBar.vue'
 	import DiaryCard from '@/components/diary/DiaryCard.vue'
 	import EmptyState from '@/components/common/EmptyState.vue'
-	import { MOODS, MOOD_MAP } from '@/config/constants.js'
+	import { MOODS, MOOD_MAP, moodIdOf } from '@/config/constants.js'
 	import { useUserStore } from '@/store/modules/user'
 	import { useDiaryStore } from '@/store/modules/diary'
 	import * as diaryApi from '@/api/diary'
@@ -120,7 +120,7 @@
 			day,
 			dateLabel: `${dt.getMonth() + 1}月${dt.getDate()}日 ${WEEK[dt.getDay()]}`,
 			title: d.title || '未命名日记',
-			moodId: d.mood || 'calm',
+			moodId: moodIdOf(d.mood),
 			// eventCount 后端恒为 0（事件表未建），不参与展示
 			summary: statusText || `${d.wordCount || 0} 字`
 		}
@@ -250,13 +250,15 @@
 				}
 				this.loading = true
 				try {
-					const data = await diaryApi.getList({
+					// 不要把 undefined 带进 query：会被序列化成字符串 "undefined"，导致关键词过滤命中 0 条
+					const params = {
 						startDate: `${this.year}-${pad(this.month)}-01`,
 						endDate: `${this.year}-${pad(this.month)}-${pad(this.days)}`,
-						keyword: this.keyword || undefined,
 						pageNum: this.pageNum,
 						pageSize: 20
-					})
+					}
+					if (this.keyword) params.keyword = this.keyword
+					const data = await diaryApi.getList(params)
 					const list = ((data && data.list) || []).map(toModel)
 					this.total = (data && data.total) || 0
 					if (reset) {

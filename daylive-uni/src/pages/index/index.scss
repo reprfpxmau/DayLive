@@ -170,3 +170,13 @@
 	color: #C8BFA9;
 	letter-spacing: 2rpx;
 }
+
+/* 最近日记空态 */
+.recent-empty {
+	padding: 32rpx 0 8rpx;
+	text-align: center;
+}
+.recent-empty__t {
+	font-size: 24rpx;
+	color: var(--ink-3);
+}

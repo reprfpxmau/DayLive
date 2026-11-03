@@ -15,22 +15,22 @@
 			</view>
 		</NavBar>
 
-		<!-- 日期入口：一天一条时间线，可回看更早（只读） -->
+		<!-- 日期入口：今天可回看历史；选中历史日期后只读展示当天对话 -->
 		<view class="daybar">
-			<view class="daybar__side" @tap="browseHistory">
-				<text class="daybar__side-t">{{ prevLabel }}</text>
+			<view class="daybar__side" @tap="readOnly ? backToToday() : browseHistory()">
+				<text class="daybar__side-t">{{ readOnly ? '返回今天' : prevLabel }}</text>
 			</view>
 			<view class="daybar__now">
-				<text class="daybar__now-t">{{ todayLabel }}</text>
+				<text class="daybar__now-t">{{ viewLabel }}</text>
 			</view>
-			<view class="daybar__side daybar__side--right" @tap="resetContext">
+			<view v-if="!readOnly" class="daybar__side daybar__side--right" @tap="resetContext">
 				<image class="daybar__reset" src="/static/icons/icon-reset.png" mode="aspectFit" />
 				<text class="daybar__side-t">清空</text>
 			</view>
 		</view>
 
 		<!-- 今日日记状态：未生成时可从这里直接触发生成 -->
-		<view class="diarybar" :class="{ 'diarybar--done': todayDiary.hasDiary && todayDiary.status === 1 }" @tap="onDiaryTap">
+		<view v-if="!readOnly" class="diarybar" :class="{ 'diarybar--done': todayDiary.hasDiary && todayDiary.status === 1 }" @tap="onDiaryTap">
 			<image class="diarybar__icon" src="/static/icons/icon-doc.png" mode="aspectFit" />
 			<text class="diarybar__t">{{ diaryText }}</text>
 			<view class="dl-fill"></view>
@@ -75,8 +75,15 @@
 			</view>
 		</scroll-view>
 
-		<ChatInput :value="draft" :disabled="typing" :typing="typing" placeholder="和我聊聊吧…"
+		<ChatInput v-if="!readOnly" :value="draft" :disabled="typing" :typing="typing" placeholder="和我聊聊吧…"
 			@input="draft = $event" @send="onSend" @voice="onVoice" @image="onImage" @stop="stopStream" />
+		<!-- 历史日期：只读，不提供输入 -->
+		<view v-else class="readonlybar">
+			<text class="readonlybar__t">正在查看 {{ viewLabel }} 的对话（只读）</text>
+			<view class="readonlybar__btn" @tap="backToToday">
+				<text class="readonlybar__btn-t">回到今天</text>
+			</view>
+		</view>
 	</view>
 </template>
 
@@ -93,7 +100,6 @@
 	import { useDiaryStore } from '@/store/modules/diary'
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-	const DIARY_STATUS = { 0: '生成中', 1: '已生成', 2: '生成失败', 3: '需重算' }
 
 	/** YYYY-MM-DD → M月D日 周X */
 	function prettyDate(date) {
@@ -114,6 +120,7 @@
 				quickReplies: ['聊聊工作上的事', '说说今天的情绪', '分享今天的开心事'],
 				task: null,
 				belongDate: '',
+				viewDate: '', // 非空表示正在只读查看某天的历史对话
 				messageCount: 0,
 				todayDiary: { hasDiary: false, status: 0, diaryId: null },
 				messages: []
@@ -130,7 +137,15 @@
 				const p = (n) => (n < 10 ? '0' + n : '' + n)
 				return `${d.getMonth() + 1}月${d.getDate()}日`
 			},
+			/** 正在只读查看历史日期 */
+			readOnly() {
+				return !!this.viewDate
+			},
+			viewLabel() {
+				return this.viewDate ? prettyDate(this.viewDate) : this.todayLabel
+			},
 			showQuick() {
+				if (this.readOnly) return false
 				const last = this.messages[this.messages.length - 1]
 				return !!last && last.role === 'ai' && !last.streaming
 			},
@@ -199,11 +214,12 @@
 			 * 当天消息列表（GET /api/chat/messages）
 			 * 文档按时间倒序返回，这里反转成聊天流顺序；接口未部署时静默保留本地消息
 			 */
-			async loadMessages() {
+			async loadMessages(date) {
 				if (!useUserStore().isLogin) return
+				const target = date || this.viewDate || this.belongDate
 				try {
 					const data = await chatApi.getMessages({
-						belongDate: this.belongDate,
+						belongDate: target,
 						pageNum: 1,
 						pageSize: 20
 					})
@@ -259,6 +275,9 @@
 				return Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 			},
 			onSend(text) {
+				if (this.readOnly) {
+					return uni.showToast({ title: '历史对话只读，不能发送', icon: 'none' })
+				}
 				if (this.typing) return
 				const content = String(text || '').trim()
 				if (!content) return
@@ -530,7 +549,7 @@
 					}
 				})
 			},
-			/** 历史时间线：拉服务端会话列表，选中查看当天概况（只读） */
+			/** 历史时间线：拉服务端会话列表，选中后只读打开当天对话 */
 			async browseHistory() {
 				uni.showLoading({ title: '加载中', mask: true })
 				try {
@@ -544,19 +563,31 @@
 						itemList: list.slice(0, 6).map((s) => `${prettyDate(s.belongDate)} · ${s.messageCount || 0} 条`),
 						success: (res) => {
 							const s = list[res.tapIndex]
-							uni.showModal({
-								title: prettyDate(s.belongDate),
-								content: `消息 ${s.messageCount || 0} 条 · 日记${DIARY_STATUS[s.diaryStatus] || '未知'}`,
-								showCancel: false,
-								confirmText: '知道了',
-								confirmColor: '#E0B22E'
-							})
+							this.openHistory(s.belongDate)
 						}
 					})
 				} catch (e) {
 					uni.hideLoading()
 					uni.showToast({ title: (e && e.message) || '历史记录加载失败', icon: 'none' })
 				}
+			},
+			/** 打开某天的历史对话（只读，不显示输入框） */
+			async openHistory(date) {
+				if (!date) return
+				this.viewDate = date
+				this.messages = []
+				this.touch()
+				await this.loadMessages(date)
+				if (!this.messages.length) {
+					uni.showToast({ title: '这一天还没有对话', icon: 'none' })
+				}
+			},
+			/** 退出历史只读，回到今天 */
+			backToToday() {
+				this.viewDate = ''
+				this.messages = []
+				this.touch()
+				this.refresh()
 			},
 			onVoice() {
 				uni.showToast({ title: '长按开始语音输入', icon: 'none' })
