@@ -9,7 +9,9 @@ export const MOODS = [
 	{ id: 'calm', name: '平静', emoji: '😌', color: 'var(--m-calm)', bg: 'var(--m-calm-bg)' },
 	{ id: 'tired', name: '疲惫', emoji: '😪', color: 'var(--m-tired)', bg: 'var(--m-tired-bg)' },
 	{ id: 'anxious', name: '焦虑', emoji: '🥺', color: 'var(--m-anxious)', bg: 'var(--m-anxious-bg)' },
-	{ id: 'sad', name: '难过', emoji: '😔', color: 'var(--m-sad)', bg: 'var(--m-sad-bg)' }
+	{ id: 'sad', name: '难过', emoji: '😔', color: 'var(--m-sad)', bg: 'var(--m-sad-bg)' },
+	// 与 Python 侧 MOOD_LIST 对齐：AI 可能生成「兴奋」
+	{ id: 'excited', name: '兴奋', emoji: '🤩', color: 'var(--m-excited)', bg: 'var(--m-excited-bg)' }
 ]
 
 /** 心情快捷查表 */

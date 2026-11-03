@@ -32,9 +32,20 @@
 					<text v-if="!paragraphs.length" class="dbody__p">这篇日记还没有内容</text>
 				</view>
 
-				<!-- 事件标签（后端事件表可能为空） -->
-				<view v-if="tags.length" class="dtags rise rise-5">
-					<EventTag v-for="t in tags" :key="t" :text="t" />
+				<!-- 事件：有详细信息展示卡片，只有标签则显示 chip -->
+				<view v-if="events.length" class="devents rise rise-5">
+					<view v-for="(ev, i) in events" :key="i" class="devents__item">
+						<view v-if="hasDetail(ev)" class="devent">
+							<view class="devent__head">
+								<text v-if="ev.eventTime" class="devent__time">{{ ev.eventTime }}</text>
+								<text class="devent__name">{{ ev.eventName || ev.eventType }}</text>
+							</view>
+							<text v-if="ev.location" class="devent__row">地点：{{ ev.location }}</text>
+							<text v-if="ev.emotion" class="devent__row">情绪：{{ ev.emotion }}</text>
+							<text v-if="ev.summary" class="devent__row devent__row--sum">{{ ev.summary }}</text>
+						</view>
+						<EventTag v-else :text="ev.eventName || ev.eventType" />
+					</view>
 				</view>
 
 				<!-- 统计信息 -->
@@ -101,10 +112,14 @@
 			moodId() {
 				return moodIdOf(this.diary && this.diary.mood)
 			},
-			/** 事件名称作为标签（事件表未建时为空） */
-			tags() {
+			/** 事件列表（事件表为空时为空数组） */
+			events() {
 				const evs = (this.diary && this.diary.events) || []
-				return evs.map((e) => e.eventName || e.eventType).filter((t) => !!t)
+				return evs.filter((e) => e.eventName || e.eventType)
+			},
+			/** 是否具备时间/地点/情绪/摘要等详情字段 */
+			hasDetail(ev) {
+				return !!(ev && (ev.eventTime || ev.location || ev.emotion || ev.summary))
 			}
 		},
 		onLoad(options) {

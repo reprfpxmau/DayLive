@@ -174,3 +174,17 @@
 	height: 32rpx;
 	margin-right: 8rpx;
 }
+
+/* 加载态 */
+.estate {
+	padding: 100rpx 0;
+	text-align: center;
+}
+.estate__t {
+	font-size: 26rpx;
+	color: var(--ink-3);
+}
+/* 只读日期 */
+.row__value--ro {
+	color: var(--ink-3);
+}

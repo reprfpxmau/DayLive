@@ -161,3 +161,49 @@
 	font-size: 22rpx;
 	color: var(--ink-3);
 }
+/* 事件列表：详情卡片 / 纯标签 */
+.devents {
+	margin-top: 24rpx;
+	display: flex;
+	flex-direction: column;
+	gap: 16rpx;
+}
+.devents__item {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+.devent {
+	width: 100%;
+	padding: 20rpx 24rpx;
+	background: var(--card);
+	border: 2rpx solid var(--line-soft);
+	border-radius: 20rpx;
+	display: flex;
+	flex-direction: column;
+	gap: 8rpx;
+}
+.devent__head {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 12rpx;
+}
+.devent__time {
+	font-size: 22rpx;
+	color: var(--primary-deep);
+	font-weight: 700;
+}
+.devent__name {
+	font-size: 27rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+.devent__row {
+	font-size: 24rpx;
+	color: var(--ink-2);
+}
+.devent__row--sum {
+	color: var(--ink-3);
+	line-height: 1.6;
+}
