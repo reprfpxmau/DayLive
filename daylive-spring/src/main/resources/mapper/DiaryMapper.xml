@@ -94,6 +94,13 @@
         AND deleted = 0
     </update>
 
+    <update id="softDelete">
+        UPDATE diary
+        SET deleted = UNIX_TIMESTAMP(),
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+            AND id = #{id}
+    </update>
 
 
 </mapper>

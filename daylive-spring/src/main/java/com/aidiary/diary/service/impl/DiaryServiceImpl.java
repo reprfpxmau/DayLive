@@ -2,7 +2,9 @@ package com.aidiary.diary.service.impl;
 
 
 import com.aidiary.chat.mapper.ChatMessageMapper;
+import com.aidiary.chat.mapper.ChatSessionMapper;
 import com.aidiary.common.exception.BusinessException;
+import com.aidiary.common.result.Result;
 import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.DateUtils;
 import com.aidiary.common.vo.OkVO;
@@ -54,6 +56,8 @@ public class DiaryServiceImpl implements DiaryService {
     private DiaryMapper diaryMapper;
     @Autowired
     private ChatMessageMapper chatMessageMapper;
+    @Autowired
+    private ChatSessionMapper chatSessionMapper;
     @Autowired
     private AsyncTaskMapper asyncTaskMapper;
     @Autowired
@@ -311,5 +315,26 @@ public class DiaryServiceImpl implements DiaryService {
         } catch (Exception e){
             return null;
         }
+    }
+
+    @Override
+    public OkVO deleteDiary(Long id){
+        Long userId = UserContext.requireUserId();
+        // 1.判断日记是否存在
+        Diary diary = diaryMapper.selectDetailById(id, userId);
+        if (diary == null){
+            throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
+        }
+        // 2.软删除日记
+        int rows = diaryMapper.softDelete(userId, id);
+        if (rows == 0 ){
+            return OkVO.of();
+        }
+        // 3.软删除日记事件
+        diaryEventMapper.deleteEventsByDiaryId(diary.getId());
+        // 4.更改会话状态 为记录中
+        chatSessionMapper.updateStatusByDate(userId,diary.getDiaryDate(),0);
+
+        return OkVO.of();
     }
 }

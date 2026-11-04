@@ -37,6 +37,10 @@ public interface DiaryMapper {
                          @Param("dto") DiaryUpdateDTO dto,
                          @Param("wordCount") Integer wordCount);
 
+    // 软删除日记
+    int softDelete(@Param("userId") Long userId,
+                   @Param("id") Long id);
+
 
 
 }

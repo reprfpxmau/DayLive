@@ -44,7 +44,14 @@ public interface DiaryService {
     DiaryDetailVO getDiaryDetail(Long diaryId);
 
     /**
-     *
+     * 更新日记
      * */
     OkVO updateDiary(Long diaryId, DiaryUpdateDTO updateDTO);
+
+    /**
+     * 删除日记
+     * @param diaryId 日记ID
+     * @return 删除结果
+     */
+    OkVO deleteDiary(Long diaryId);
 }

@@ -51,4 +51,9 @@ public class DiaryController {
                                     @RequestBody DiaryUpdateDTO updateDTO){
         return Result.ok(diaryService.updateDiary(id, updateDTO));
     }
+
+    @DeleteMapping("{id}")
+    public Result<OkVO> deleteDiary(@PathVariable Long id){
+        return Result.ok(diaryService.deleteDiary(id));
+    }
 }
