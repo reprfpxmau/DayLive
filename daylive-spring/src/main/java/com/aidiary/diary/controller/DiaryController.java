@@ -11,6 +11,8 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+
 @RestController
 @RequestMapping("/api/diaries")
 public class DiaryController {
@@ -55,5 +57,10 @@ public class DiaryController {
     @DeleteMapping("{id}")
     public Result<OkVO> deleteDiary(@PathVariable Long id){
         return Result.ok(diaryService.deleteDiary(id));
+    }
+
+    @GetMapping("calendar")
+    public Result<DiaryCalendarVO> getCalender(String yearMonth){
+        return Result.ok(diaryService.getCalendar(yearMonth));
     }
 }

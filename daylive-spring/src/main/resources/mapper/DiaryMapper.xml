@@ -51,6 +51,16 @@
 
     </select>
 
+    <select id="selectByMonth" resultType="com.aidiary.diary.entity.Diary">
+        SELECT diary_date,mood
+        FROM diary
+        WHERE user_id = #{userId}
+            AND diary_date &gt;= #{start}
+            AND diary_date &lt;= #{end}
+            AND deleted = 0
+        ORDER BY diary_date DESC
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO diary
             (user_id, diary_date, title, content, word_count, mood, weather,

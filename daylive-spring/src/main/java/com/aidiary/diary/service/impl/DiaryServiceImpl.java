@@ -26,16 +26,17 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.buffer.DataBufferWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -336,5 +337,49 @@ public class DiaryServiceImpl implements DiaryService {
         chatSessionMapper.updateStatusByDate(userId,diary.getDiaryDate(),0);
 
         return OkVO.of();
+    }
+
+    @Override
+    public DiaryCalendarVO getCalendar(String yearMonth) {
+        Long userId = UserContext.requireUserId();
+
+        // 1.解析年月
+        YearMonth yearmonth;
+        try {
+            // 1.1 YearMonth内置parse方法自动解析是否为日期
+            yearmonth = YearMonth.parse(yearMonth);
+        } catch (Exception e){
+            throw BusinessException.of(ResultCode.PARAM_ERROR);
+        }
+        // 2.获取当月第一天与最后一天
+        LocalDate start = yearmonth.atDay(1);
+        LocalDate end = yearmonth.atEndOfMonth();
+
+        // 3.查本月有日记的日记 给到map
+        List<Diary> rows = diaryMapper.selectByMonth(userId, start, end);
+        Map<String,Diary> byDate = new HashMap<>();
+        for (Diary d : rows){
+            byDate.put(d.getDiaryDate().toString(), d);
+        }
+        // 4.计算本月天数
+        int daysInMonth = yearmonth.lengthOfMonth();
+        // 4.1 创建days列表
+        List<DiaryCalendarVO.DiaryDayVO> days = new ArrayList<>(daysInMonth);
+        for (int day = 1;day <= daysInMonth;day++){
+            // 4.1.1 atDay方法获取日期
+            String dateStr = yearmonth.atDay(day).toString();
+            // 4.1.2 获取该日期的日记
+            Diary hit = byDate.get(dateStr);
+            DiaryCalendarVO.DiaryDayVO item = new DiaryCalendarVO.DiaryDayVO();
+            item.setDate(dateStr);
+            item.setHasDiary(hit != null);
+            item.setMood(hit == null ? null : hit.getMood());
+            days.add(item);
+        }
+        // 5.构建日历VO
+        DiaryCalendarVO vo = new DiaryCalendarVO();
+        vo.setMonth(yearMonth);
+        vo.setDays(days);
+        return vo;
     }
 }

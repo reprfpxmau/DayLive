@@ -41,6 +41,10 @@ public interface DiaryMapper {
     int softDelete(@Param("userId") Long userId,
                    @Param("id") Long id);
 
+    // 查询已有日记
+    List<Diary> selectByMonth(@Param("userId") Long userId,
+                              @Param("start") LocalDate start,
+                              @Param("end") LocalDate end);
 
 
 }

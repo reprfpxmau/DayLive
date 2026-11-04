@@ -6,6 +6,8 @@ import com.aidiary.diary.dto.DiaryQueryDTO;
 import com.aidiary.diary.dto.DiaryUpdateDTO;
 import com.aidiary.diary.vo.*;
 
+import java.time.LocalDate;
+
 
 public interface DiaryService {
 
@@ -54,4 +56,11 @@ public interface DiaryService {
      * @return 删除结果
      */
     OkVO deleteDiary(Long diaryId);
+
+    /**
+     * 获取日历数据
+     * @param yearMonth 年月
+     * @return 日历数据
+     * */
+    DiaryCalendarVO getCalendar(String yearMonth);
 }
