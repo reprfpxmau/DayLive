@@ -6,10 +6,10 @@
 		<!-- 日历 / 时间线 切换 -->
 		<view class="dl-pad dl-tab-page">
 			<view class="seg">
-				<view class="seg__item" :class="{ 'seg__item--on': mode === 'calendar' }" @tap="mode = 'calendar'">
+				<view class="seg__item" :class="{ 'seg__item--on': mode === 'calendar' }" @tap="setMode('calendar')">
 					<text class="seg__t">日历</text>
 				</view>
-				<view class="seg__item" :class="{ 'seg__item--on': mode === 'timeline' }" @tap="mode = 'timeline'">
+				<view class="seg__item" :class="{ 'seg__item--on': mode === 'timeline' }" @tap="setMode('timeline')">
 					<text class="seg__t">时间线</text>
 				</view>
 			</view>
@@ -114,11 +114,13 @@
 		const day = parseInt(belong.slice(8, 10), 10)
 		const dt = new Date(`${belong}T00:00:00`)
 		const statusText = STATUS[d.status] || ''
+		const thisYear = new Date().getFullYear()
+		const head = dt.getFullYear() === thisYear ? '' : `${dt.getFullYear()}年`
 		return {
 			id: d.id,
 			belongDate: belong,
 			day,
-			dateLabel: `${dt.getMonth() + 1}月${dt.getDate()}日 ${WEEK[dt.getDay()]}`,
+			dateLabel: `${head}${dt.getMonth() + 1}月${dt.getDate()}日 ${WEEK[dt.getDay()]}`,
 			title: d.title || '未命名日记',
 			moodId: moodIdOf(d.mood),
 			// eventCount 后端恒为 0（事件表未建），不参与展示
@@ -139,6 +141,8 @@
 				keyword: '',
 				moods: MOODS,
 				diaries: [],
+				// 日历标记：来自 GET /api/diaries/calendar，与列表分页无关
+				calendarMarks: {},
 				loading: false,
 				pageNum: 1,
 				total: 0,
@@ -159,13 +163,9 @@
 			firstWeekday() {
 				return new Date(this.year, this.month - 1, 1).getDay()
 			},
-			/** 日 → 心情色点，由当月日记推导 */
+			/** 日 → 心情，来自日历接口（不受列表分页影响） */
 			marks() {
-				const map = {}
-				this.diaries.forEach((d) => {
-					if (d.moodId) map[d.day] = d.moodId
-				})
-				return map
+				return this.calendarMarks
 			},
 			cells() {
 				const total = Math.ceil((this.days + this.firstWeekday) / 7) * 7
@@ -232,6 +232,7 @@
 		},
 		onShow() {
 			this.loadDiaries(true)
+			this.loadCalendar()
 			this.resumeTask()
 		},
 		onUnload() {
@@ -250,14 +251,13 @@
 				}
 				this.loading = true
 				try {
-					// 不要把 undefined 带进 query：会被序列化成字符串 "undefined"，导致关键词过滤命中 0 条
-					const params = {
-						startDate: `${this.year}-${pad(this.month)}-01`,
-						endDate: `${this.year}-${pad(this.month)}-${pad(this.days)}`,
-						pageNum: this.pageNum,
-						pageSize: 20
-					}
+					// 不要带 undefined 进 query；日历视图限定当月，时间线拉全部
+					const params = { pageNum: this.pageNum, pageSize: 20 }
 					if (this.keyword) params.keyword = this.keyword
+					if (this.mode === 'calendar') {
+						params.startDate = `${this.year}-${pad(this.month)}-01`
+						params.endDate = `${this.year}-${pad(this.month)}-${pad(this.days)}`
+					}
 					const data = await diaryApi.getList(params)
 					const list = ((data && data.list) || []).map(toModel)
 					this.total = (data && data.total) || 0
@@ -280,6 +280,34 @@
 				} finally {
 					this.loading = false
 				}
+			},
+			/** 日历标记：GET /api/diaries/calendar?yearMonth=YYYY-MM（每天一条 hasDiary + mood） */
+			async loadCalendar() {
+				if (!useUserStore().isLogin) return
+				try {
+					const data = await diaryApi.getCalendar({ yearMonth: `${this.year}-${pad(this.month)}` })
+					const map = {}
+					const days = (data && data.days) || []
+					days.forEach((d) => {
+						if (!d || !d.hasDiary) return
+						const day = parseInt(String(d.date || '').slice(8, 10), 10)
+						if (day) map[day] = moodIdOf(d.mood)
+					})
+					this.calendarMarks = map
+				} catch (e) {
+					/* 拉取失败保留上一次的标记，避免日历突然清空 */
+				}
+			},
+			/** 切换视图：日历只看当月，时间线看全部日记 */
+			setMode(m) {
+				if (this.mode === m) return
+				this.mode = m
+				this.diaries = []
+				this.total = 0
+				if (m === 'calendar') {
+					this.loadCalendar()
+				}
+				this.loadDiaries(true)
 			},
 			/** 滚动到底加载下一页（后端 pageSize 上限 100，这里按 20 分页） */
 			loadMore() {
@@ -316,6 +344,7 @@
 				if (st.status === 'success') {
 					store.clearSavedTask(date)
 					await this.loadDiaries(true)
+					this.loadCalendar()
 					uni.showToast({ title: '日记已生成', icon: 'success' })
 					const id = st.diaryId || (this.diaries.find((d) => d.belongDate === date) || {}).id
 					if (id) this.goDetail({ id })
@@ -353,7 +382,9 @@
 				this.month = m
 				this.selected = y === t.year && m === t.month ? t.day : 1
 				this.gen = { active: false, status: '', progress: 0, errorMessage: '' }
+				this.calendarMarks = {}
 				this.loadDiaries(true)
+				this.loadCalendar()
 			},
 			pick(day) {
 				this.selected = day
