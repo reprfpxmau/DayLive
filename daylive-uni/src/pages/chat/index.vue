@@ -15,10 +15,11 @@
 			</view>
 		</NavBar>
 
-		<!-- 日期入口：今天可回看历史；选中历史日期后只读展示当天对话 -->
+		<!-- 日期入口：日历选择，有对话的日期可直接跳转 -->
 		<view class="daybar">
-			<view class="daybar__side" @tap="readOnly ? backToToday() : browseHistory()">
-				<text class="daybar__side-t">{{ readOnly ? '返回今天' : prevLabel }}</text>
+			<view class="daybar__side" @tap="openCalendar">
+				<image class="daybar__cal" src="/static/icons/icon-calendar.png" mode="aspectFit" />
+				<text class="daybar__side-t">日历</text>
 			</view>
 			<view class="daybar__now">
 				<text class="daybar__now-t">{{ viewLabel }}</text>
@@ -29,13 +30,15 @@
 			</view>
 		</view>
 
-		<!-- 今日日记状态：未生成时可从这里直接触发生成 -->
-		<view v-if="!readOnly" class="diarybar" :class="{ 'diarybar--done': todayDiary.hasDiary && todayDiary.status === 1 }" @tap="onDiaryTap">
+		<!-- 当前查看日期的日记状态：可直接生成 / 重新生成 -->
+		<view class="diarybar" :class="{ 'diarybar--done': activeDiary.hasDiary && activeDiary.status === 1 }">
 			<image class="diarybar__icon" src="/static/icons/icon-doc.png" mode="aspectFit" />
 			<text class="diarybar__t">{{ diaryText }}</text>
 			<view class="dl-fill"></view>
-			<text class="diarybar__a">{{ diaryAction }}</text>
-			<image class="diarybar__chev" src="/static/icons/icon-chevron.png" mode="aspectFit" />
+			<text v-if="canViewDiary" class="diarybar__link" @tap="openDiaryDetail">查看</text>
+			<view class="diarybar__btn" :class="{ 'diarybar__btn--muted': diaryAction === '生成中' }" @tap="onDiaryAction">
+				<text class="diarybar__a">{{ diaryAction }}</text>
+			</view>
 		</view>
 
 		<view v-if="!messages.length" class="guide dl-tab-page">
@@ -53,7 +56,7 @@
 		<scroll-view v-else class="stream" scroll-y :scroll-into-view="anchor" scroll-with-animation>
 			<view class="stream__inner">
 				<view class="stream__day">
-					<text class="stream__day-t">今天</text>
+					<text class="stream__day-t">{{ readOnly ? viewLabel : '今天' }}</text>
 				</view>
 				<view v-for="m in messages" :key="m.id" @longpress="onMessageLongPress(m)">
 					<ChatMessage :role="m.role" :content="m.content" :time="m.time" :streaming="m.streaming"
@@ -84,6 +87,36 @@
 				<text class="readonlybar__btn-t">回到今天</text>
 			</view>
 		</view>
+
+		<!-- 日历：标出有对话的日期，点击跳转当天对话 -->
+		<view v-if="showCal" class="calmask" @tap="showCal = false">
+			<view class="calsheet" @tap.stop>
+				<view class="calsheet__head">
+					<view class="calsheet__nav" @tap="shiftCal(-1)">
+						<view class="calsheet__arrow calsheet__arrow--l"></view>
+					</view>
+					<text class="calsheet__title">{{ calYear }} 年 {{ calMonth }} 月</text>
+					<view class="calsheet__nav" @tap="shiftCal(1)">
+						<view class="calsheet__arrow calsheet__arrow--r"></view>
+					</view>
+				</view>
+				<view class="calsheet__week">
+					<text v-for="w in calWeeks" :key="w" class="calsheet__week-t">{{ w }}</text>
+				</view>
+				<view class="calsheet__grid">
+					<view v-for="(cell, i) in calCells" :key="i" class="calsheet__cell"
+						:class="{ 'calsheet__cell--dim': !cell.day, 'calsheet__cell--empty': cell.day && !cell.hasChat && !cell.isToday, 'calsheet__cell--today': cell.isToday && !cell.isView, 'calsheet__cell--on': cell.isView }"
+						@tap="pickCalCell(cell)">
+						<text v-if="cell.day" class="calsheet__day">{{ cell.day }}</text>
+						<view v-if="cell.hasChat" class="calsheet__dot"></view>
+					</view>
+				</view>
+				<view class="calsheet__legend">
+					<view class="calsheet__legend-dot"></view>
+					<text class="calsheet__legend-t">有对话的日期，点击可回看</text>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
@@ -100,6 +133,7 @@
 	import { useDiaryStore } from '@/store/modules/diary'
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+	const WEEK_SHORT = ['日', '一', '二', '三', '四', '五', '六']
 
 	/** YYYY-MM-DD → M月D日 周X */
 	function prettyDate(date) {
@@ -108,9 +142,14 @@
 		return `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]}`
 	}
 
+	function pad(n) {
+		return n < 10 ? '0' + n : '' + n
+	}
+
 	export default {
 		components: { NavBar, CloudMascot, ChatMessage, ChatInput },
 		data() {
+			const now = new Date()
 			return {
 				draft: '',
 				typing: false,
@@ -123,19 +162,20 @@
 				viewDate: '', // 非空表示正在只读查看某天的历史对话
 				messageCount: 0,
 				todayDiary: { hasDiary: false, status: 0, diaryId: null },
-				messages: []
+				// 历史日期的日记状态（/today/status 只覆盖今天，历史日期用列表反查）
+				historyDiary: { hasDiary: false, status: 0, diaryId: null },
+				messages: [],
+				// 日历选择器
+				showCal: false,
+				calYear: now.getFullYear(),
+				calMonth: now.getMonth() + 1,
+				calWeeks: WEEK_SHORT,
+				chatDays: {} // { 'YYYY-MM-DD': messageCount }
 			}
 		},
 		computed: {
 			todayLabel() {
 				return this.belongDate ? `今天 · ${prettyDate(this.belongDate)}` : '今天'
-			},
-			prevLabel() {
-				if (!this.belongDate) return '历史'
-				const d = new Date(`${this.belongDate}T00:00:00`)
-				d.setDate(d.getDate() - 1)
-				const p = (n) => (n < 10 ? '0' + n : '' + n)
-				return `${d.getMonth() + 1}月${d.getDate()}日`
 			},
 			/** 正在只读查看历史日期 */
 			readOnly() {
@@ -149,19 +189,63 @@
 				const last = this.messages[this.messages.length - 1]
 				return !!last && last.role === 'ai' && !last.streaming
 			},
-			/** 今日日记状态文案（hasDiary=false 时 status 也为 0，必须分开判断） */
+			todayStr() {
+				const d = new Date()
+				return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+			},
+			/** 只读时的日期短语，如「11月2日」 */
+			viewDateLabel() {
+				if (!this.viewDate) return ''
+				const d = new Date(`${this.viewDate}T00:00:00`)
+				return `${d.getMonth() + 1}月${d.getDate()}日`
+			},
+			/** 当前状态条对应的日记对象：今天 / 正在回看的历史日期 */
+			activeDiary() {
+				return this.readOnly ? this.historyDiary : this.todayDiary
+			},
+			/** 日记状态文案（hasDiary=false 时 status 也为 0，必须分开判断） */
 			diaryText() {
-				const d = this.todayDiary
-				if (!d.hasDiary) return '今天还没有日记'
-				const map = { 0: '今天的日记生成中', 1: '今天的日记已生成', 2: '今天的日记生成失败', 3: '今天的日记需要重算' }
-				return map[d.status] || '今天的日记'
+				const d = this.activeDiary
+				const p = this.readOnly ? this.viewDateLabel : '今天'
+				if (!d.hasDiary) return `${p}还没有日记`
+				const map = {
+					0: `${p}的日记生成中`,
+					1: `${p}的日记已生成`,
+					2: `${p}的日记生成失败`,
+					3: `${p}的日记需要重算`
+				}
+				return map[d.status] || `${p}的日记`
 			},
 			diaryAction() {
-				const d = this.todayDiary
+				const d = this.activeDiary
 				if (!d.hasDiary) return '生成'
-				if (d.status === 1) return '查看'
 				if (d.status === 0) return '生成中'
 				return '重新生成'
+			},
+			canViewDiary() {
+				const d = this.activeDiary
+				return !!d.hasDiary && d.status === 1 && !!d.diaryId
+			},
+			/** 日历格子：当月日期 + 是否今天 / 是否当前查看 / 是否有对话 */
+			calCells() {
+				const days = new Date(this.calYear, this.calMonth, 0).getDate()
+				const first = new Date(this.calYear, this.calMonth - 1, 1).getDay()
+				const total = Math.ceil((days + first) / 7) * 7
+				const cur = this.viewDate || this.todayStr
+				const out = []
+				for (let i = 0; i < total; i++) {
+					const day = i - first + 1
+					const valid = day >= 1 && day <= days
+					const date = `${this.calYear}-${pad(this.calMonth)}-${pad(day)}`
+					out.push({
+						day: valid ? day : 0,
+						date: valid ? date : '',
+						hasChat: valid && !!this.chatDays[date],
+						isToday: valid && date === this.todayStr,
+						isView: valid && date === cur
+					})
+				}
+				return out
 			}
 		},
 		onShow() {
@@ -173,11 +257,11 @@
 			this.task = null
 		},
 		methods: {
-			/** 进入页面 / 切回 tab 时：今日时间线 + 消息列表 + 今日日记状态 */
+			/** 进入页面 / 切回 tab 时：今日时间线 + 消息列表 + 当前日期的日记状态 */
 			async refresh() {
 				await this.loadToday()
 				await this.loadMessages()
-				this.loadTodayDiaryStatus()
+				this.refreshDiaryStatus()
 			},
 			/** 今日日记状态：是否已生成 / 生成中 / 失败 / 需重算 */
 			async loadTodayDiaryStatus() {
@@ -189,15 +273,51 @@
 					/* 静默：状态条保持默认 */
 				}
 			},
-			/** 点状态条：没有就生成，已生成看详情，生成中提示，失败/需重算重新生成 */
-			onDiaryTap() {
-				const d = this.todayDiary
-				if (!d.hasDiary) return this.generateDiary(this.belongDate)
-				if (d.status === 1 && d.diaryId) {
-					return uni.navigateTo({ url: `/pages-sub/diary-sub/diary-detail/index?id=${d.diaryId}` })
+			/** 历史日期的日记状态：/today/status 只覆盖今天，用当天列表反查 */
+			async loadDiaryStatusFor(date) {
+				if (!date) return
+				try {
+					const data = await diaryApi.getList({ startDate: date, endDate: date, pageNum: 1, pageSize: 1 })
+					const d = (data && data.list && data.list[0]) || null
+					this.historyDiary = d
+						? { hasDiary: true, status: d.status, diaryId: d.id }
+						: { hasDiary: false, status: 0, diaryId: null }
+				} catch (e) {
+					this.historyDiary = { hasDiary: false, status: 0, diaryId: null }
 				}
+			},
+			/** 按当前查看的日期刷新状态：只读看历史日期，否则看今天 */
+			refreshDiaryStatus() {
+				if (this.readOnly) return this.loadDiaryStatusFor(this.viewDate)
+				return this.loadTodayDiaryStatus()
+			},
+			/** 查看当前日期的日记详情 */
+			openDiaryDetail() {
+				const d = this.activeDiary
+				if (!d.diaryId) return
+				uni.navigateTo({ url: `/pages-sub/diary-sub/diary-detail/index?id=${d.diaryId}` })
+			},
+			/** 生成 / 重新生成当前查看日期的日记 */
+			onDiaryAction() {
+				const d = this.activeDiary
+				const date = this.viewDate || this.belongDate
+				if (!date) return uni.showToast({ title: '还没有可生成日记的日期', icon: 'none' })
+				if (!d.hasDiary) return this.generateDiary(date)
 				if (d.status === 0) return uni.showToast({ title: '日记正在生成中，请稍候', icon: 'none' })
-				this.generateDiary(this.belongDate)
+				// 已有日记内容会被覆盖，先二次确认
+				if (d.status === 1 || d.status === 3) {
+					return uni.showModal({
+						title: '重新生成日记',
+						content: `会覆盖${this.readOnly ? this.viewDateLabel : '今天'}已有的日记内容，确定继续？`,
+						confirmText: '继续',
+						cancelText: '取消',
+						confirmColor: '#E0B22E',
+						success: (res) => {
+							if (res.confirm) this.generateDiary(date)
+						}
+					})
+				}
+				this.generateDiary(date)
 			},
 			/** 今日时间线：拿服务端的归属日期与消息数 */
 			async loadToday() {
@@ -506,9 +626,9 @@
 					}
 					if (!res || !res.taskId) return uni.showToast({ title: '任务提交失败', icon: 'none' })
 					uni.showToast({ title: '正在生成日记…', icon: 'none' })
-					this.loadTodayDiaryStatus()
+					this.refreshDiaryStatus()
 					const st = await diaryStore.watchTask(res.taskId)
-					this.loadTodayDiaryStatus()
+					this.refreshDiaryStatus()
 					if (st.status === 'success') {
 						diaryStore.clearSavedTask(d)
 						if (st.diaryId) {
@@ -549,35 +669,67 @@
 					}
 				})
 			},
-			/** 历史时间线：拉服务端会话列表，选中后只读打开当天对话 */
-			async browseHistory() {
-				uni.showLoading({ title: '加载中', mask: true })
+			/** 打开日历选择器：定位到当前查看的日期所在月份 */
+			openCalendar() {
+				const base = this.viewDate || this.todayStr
+				this.calYear = Number(base.slice(0, 4))
+				this.calMonth = Number(base.slice(5, 7))
+				this.showCal = true
+				this.loadChatDays()
+			},
+			/** 有对话的日期：拉最近 100 条会话，按 belongDate 建标记 */
+			async loadChatDays() {
+				if (!useUserStore().isLogin) return
 				try {
-					const data = await chatApi.getSessions({ pageNum: 1, pageSize: 20 })
+					const data = await chatApi.getSessions({ pageNum: 1, pageSize: 100 })
+					const map = {}
 					const list = (data && data.list) || []
-					uni.hideLoading()
-					if (!list.length) {
-						return uni.showToast({ title: '还没有更早的记录', icon: 'none' })
-					}
-					uni.showActionSheet({
-						itemList: list.slice(0, 6).map((s) => `${prettyDate(s.belongDate)} · ${s.messageCount || 0} 条`),
-						success: (res) => {
-							const s = list[res.tapIndex]
-							this.openHistory(s.belongDate)
-						}
+					list.forEach((s) => {
+						if (s && s.belongDate && (s.messageCount || 0) > 0) map[s.belongDate] = s.messageCount
 					})
+					this.chatDays = map
 				} catch (e) {
-					uni.hideLoading()
-					uni.showToast({ title: (e && e.message) || '历史记录加载失败', icon: 'none' })
+					/* 拉取失败时保留上一次的标记 */
 				}
+			},
+			/** 翻月：不允许翻到未来月份 */
+			shiftCal(step) {
+				let y = this.calYear
+				let m = this.calMonth + step
+				if (m < 1) {
+					m = 12
+					y -= 1
+				} else if (m > 12) {
+					m = 1
+					y += 1
+				}
+				const now = new Date()
+				if (y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth() + 1)) return
+				this.calYear = y
+				this.calMonth = m
+			},
+			/** 选中日历某天：今天退出只读，有对话的日期回看，其余给出提示 */
+			pickCalCell(cell) {
+				if (!cell || !cell.day) return
+				if (!cell.hasChat && !cell.isToday) {
+					return uni.showToast({ title: '这一天还没有对话', icon: 'none' })
+				}
+				this.showCal = false
+				if (cell.isToday) {
+					if (this.readOnly) this.backToToday()
+					return
+				}
+				this.openHistory(cell.date)
 			},
 			/** 打开某天的历史对话（只读，不显示输入框） */
 			async openHistory(date) {
 				if (!date) return
 				this.viewDate = date
+				this.historyDiary = { hasDiary: false, status: 0, diaryId: null }
 				this.messages = []
 				this.touch()
 				await this.loadMessages(date)
+				this.refreshDiaryStatus()
 				if (!this.messages.length) {
 					uni.showToast({ title: '这一天还没有对话', icon: 'none' })
 				}
@@ -585,6 +737,7 @@
 			/** 退出历史只读，回到今天 */
 			backToToday() {
 				this.viewDate = ''
+				this.historyDiary = { hasDiary: false, status: 0, diaryId: null }
 				this.messages = []
 				this.touch()
 				this.refresh()

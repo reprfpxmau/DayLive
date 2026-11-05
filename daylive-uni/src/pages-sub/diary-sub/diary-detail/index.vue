@@ -41,7 +41,7 @@
 								<text class="devent__name">{{ ev.eventName || ev.eventType }}</text>
 							</view>
 							<text v-if="ev.location" class="devent__row">地点：{{ ev.location }}</text>
-							<text v-if="ev.emotion" class="devent__row">情绪：{{ ev.emotion }}</text>
+							<text v-if="ev.emotion" class="devent__row">情绪：{{ emotionText(ev.emotion) }}</text>
 							<text v-if="ev.summary" class="devent__row devent__row--sum">{{ ev.summary }}</text>
 						</view>
 						<EventTag v-else :text="ev.eventName || ev.eventType" />
@@ -83,6 +83,13 @@
 
 	const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
+	/** event.emotion 是英文枚举，展示前转成中文 */
+	const EMOTION_LABEL = {
+		positive: '积极',
+		negative: '低落',
+		neutral: '平静'
+	}
+
 	export default {
 		components: { MoodTag, EventTag },
 		data() {
@@ -116,10 +123,6 @@
 			events() {
 				const evs = (this.diary && this.diary.events) || []
 				return evs.filter((e) => e.eventName || e.eventType)
-			},
-			/** 是否具备时间/地点/情绪/摘要等详情字段 */
-			hasDetail(ev) {
-				return !!(ev && (ev.eventTime || ev.location || ev.emotion || ev.summary))
 			}
 		},
 		onLoad(options) {
@@ -130,6 +133,15 @@
 			this.loadDetail()
 		},
 		methods: {
+			/** 是否具备时间/地点/情绪/摘要等详情字段（带参数，必须放 methods，不能放 computed） */
+			hasDetail(ev) {
+				return !!(ev && (ev.eventTime || ev.location || ev.emotion || ev.summary))
+			},
+			/** 情绪枚举 → 中文；未知值原样返回，避免空白 */
+			emotionText(v) {
+				if (!v) return ''
+				return EMOTION_LABEL[v] || v
+			},
 			async loadDetail() {
 				if (!this.diaryId) {
 					this.loading = false

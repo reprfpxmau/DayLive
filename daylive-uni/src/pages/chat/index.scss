@@ -72,6 +72,12 @@
 	font-size: 23rpx;
 	color: var(--ink-3);
 }
+.daybar__cal {
+	width: 28rpx;
+	height: 28rpx;
+	margin-right: 8rpx;
+	opacity: .8;
+}
 .daybar__reset {
 	width: 28rpx;
 	height: 28rpx;
@@ -223,10 +229,20 @@
 	font-weight: 700;
 	color: var(--primary-deep);
 }
-.diarybar__chev {
-	width: 28rpx;
-	height: 28rpx;
-	margin-left: 6rpx;
+/* 「查看」文字入口 */
+.diarybar__link {
+	font-size: 24rpx;
+	color: var(--ink-3);
+	margin-right: 20rpx;
+}
+/* 生成 / 重新生成按钮 */
+.diarybar__btn {
+	padding: 8rpx 24rpx;
+	border-radius: 999rpx;
+	background: var(--primary-soft);
+}
+.diarybar__btn--muted {
+	opacity: .6;
 }
 /* 历史对话只读提示条 */
 .readonlybar {
@@ -251,4 +267,133 @@
 	font-size: 24rpx;
 	font-weight: 700;
 	color: var(--primary-deep);
+}
+
+/* 日历选择弹层 */
+.calmask {
+	position: fixed;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	z-index: 999;
+	background: rgba(40, 34, 20, .38);
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+}
+.calsheet {
+	background: var(--card);
+	border-radius: 32rpx 32rpx 0 0;
+	padding: 28rpx 24rpx calc(24rpx + env(safe-area-inset-bottom));
+}
+.calsheet__head {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 12rpx;
+}
+.calsheet__nav {
+	width: 60rpx;
+	height: 60rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.calsheet__arrow {
+	width: 18rpx;
+	height: 18rpx;
+	border-top: 4rpx solid var(--ink-3);
+	border-right: 4rpx solid var(--ink-3);
+}
+.calsheet__arrow--l {
+	transform: rotate(-135deg);
+	margin-left: 6rpx;
+}
+.calsheet__arrow--r {
+	transform: rotate(45deg);
+	margin-right: 6rpx;
+}
+.calsheet__title {
+	font-size: 30rpx;
+	font-weight: 700;
+	color: var(--ink);
+}
+.calsheet__week {
+	display: flex;
+	flex-direction: row;
+	margin-top: 18rpx;
+}
+.calsheet__week-t {
+	flex: 1;
+	text-align: center;
+	font-size: 22rpx;
+	color: var(--ink-3);
+}
+.calsheet__grid {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	margin-top: 8rpx;
+}
+.calsheet__cell {
+	width: 14.28%;
+	height: 84rpx;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	border-radius: 22rpx;
+}
+.calsheet__cell--on {
+	background: linear-gradient(180deg, #FBDC6B 0%, #F5C93C 100%);
+	box-shadow: 0 6rpx 16rpx rgba(224, 178, 46, .26);
+}
+.calsheet__cell--on .calsheet__day {
+	font-weight: 700;
+	color: var(--ink-on-primary);
+}
+.calsheet__day {
+	font-size: 27rpx;
+	color: var(--ink-2);
+	line-height: 1.1;
+}
+.calsheet__cell--empty .calsheet__day {
+	color: #CFC7B6;
+}
+/* 今天：暖黄加粗，与选中态区分开 */
+.calsheet__cell--today .calsheet__day {
+	color: var(--primary-deep);
+	font-weight: 700;
+}
+.calsheet__dot {
+	width: 10rpx;
+	height: 10rpx;
+	border-radius: 50%;
+	margin-top: 6rpx;
+	background: var(--primary-deep);
+}
+.calsheet__cell--on .calsheet__dot {
+	background: #7A6420;
+}
+.calsheet__legend {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 16rpx;
+	padding: 16rpx 12rpx 0;
+	border-top: 2rpx dashed var(--line);
+}
+.calsheet__legend-dot {
+	width: 12rpx;
+	height: 12rpx;
+	border-radius: 50%;
+	background: var(--primary-deep);
+	margin-right: 10rpx;
+}
+.calsheet__legend-t {
+	font-size: 21rpx;
+	color: var(--ink-3);
 }
