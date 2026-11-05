@@ -63,4 +63,9 @@ public interface DiaryService {
      * @return 日历数据
      * */
     DiaryCalendarVO getCalendar(String yearMonth);
+
+    /**
+     * 获取统计信息
+     *  */
+    DiaryStatsVO getStats();
 }

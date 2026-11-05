@@ -163,6 +163,7 @@ public class DiaryServiceImpl implements DiaryService {
         vo.setStatus(statusText);
         vo.setProgress(progress);
         vo.setErrorMessage(task.getErrorMsg());
+        vo.setBelongDate(parseBizDate(task.getBizId()));
 
         // 5.成功后回填diaryId
         if (st == TASK_SUCCESS){
@@ -381,5 +382,57 @@ public class DiaryServiceImpl implements DiaryService {
         vo.setMonth(yearMonth);
         vo.setDays(days);
         return vo;
+    }
+
+    @Override
+    public DiaryStatsVO getStats() {
+        Long userId = UserContext.requireUserId();
+        YearMonth yearMonth = YearMonth.now();
+        LocalDate start = yearMonth.atDay(1);
+        LocalDate end = yearMonth.atEndOfMonth();
+
+        Integer totalCount = diaryMapper.countAll(userId); //日记总数
+        Integer thisMonthCount = diaryMapper.countByMonth(userId, start, end); //当月日记总数
+        Integer thisMonthWordCount = diaryMapper.sumWordsByMonth(userId, start, end); //当月日记总字数
+        List<LocalDate> dates = diaryMapper.selectAllDates(userId);
+        int[] streaks = calcStreak(dates);
+        int currentStreak = streaks[0];
+        int maxStreak = streaks[1];
+
+        DiaryStatsVO vo = new DiaryStatsVO();
+        vo.setTotalCount(totalCount.longValue());
+        vo.setThisMonthCount(thisMonthCount);
+        vo.setThisMonthWordCount(thisMonthWordCount);
+        vo.setCurrentStreak(currentStreak);
+        vo.setMaxStreak(maxStreak);
+        return vo;
+    }
+    private int[] calcStreak(List<LocalDate> dates){
+        // 1.判断日期列表是否为空
+        if (dates.isEmpty()){
+            return new int[]{0,0};
+        }
+        // 2.初始化最大连续天数和当前连续天数
+        int maxStreak = 1;
+        int currentRun = 1;
+        // 3.遍历日期列表
+        for (int i = 1; i < dates.size(); i++){
+            // 3.1 判断当前日期是否连续 使用当天减去1天 与 数组下标i-1的位置进行比较
+            if (dates.get(i).minusDays(1).equals(dates.get(i - 1))){
+                currentRun++;
+            } else currentRun = 1;
+            // 3.2 更新最大连续天数maxStreak与currentRun对比谁大选谁
+            maxStreak = Math.max(maxStreak,currentRun);
+        }
+        // 4.计算当前连续天数
+        LocalDate today = DateUtils.toBelongDate(LocalDateTime.now());
+        LocalDate lastDay = dates.get(dates.size() - 1);
+        // 4.1 初始化当前连续天数 如果最后一天打卡不是今天或者昨天 那么当前连续打卡日期为0否则返回上面循环的currentRun
+            int currentStreak = 0;
+        // 5.判断最后一天是否是今天或昨天
+        if (lastDay.equals(today) || lastDay.isEqual(today.minusDays(1))){
+            currentStreak = currentRun;
+        }
+        return new int[]{currentStreak,maxStreak};
     }
 }

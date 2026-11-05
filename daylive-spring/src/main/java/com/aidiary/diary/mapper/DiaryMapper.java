@@ -46,5 +46,21 @@ public interface DiaryMapper {
                               @Param("start") LocalDate start,
                               @Param("end") LocalDate end);
 
+    // 查询用户日记总数
+    Integer countAll(@Param("userId") Long userId);
+
+    // 查询用户某月日记总数
+    Integer countByMonth(@Param("userId") Long userId,
+                         @Param("start") LocalDate start,
+                         @Param("end") LocalDate end);
+
+    // 查询用户某月日记总字数
+    Integer sumWordsByMonth(@Param("userId") Long userId,
+                             @Param("start") LocalDate start,
+                             @Param("end") LocalDate end);
+
+    // 查询用户全部日记日期
+    List<LocalDate> selectAllDates(@Param("userId") Long userId);
+
 
 }

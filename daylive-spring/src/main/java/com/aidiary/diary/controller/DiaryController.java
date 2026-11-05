@@ -63,4 +63,8 @@ public class DiaryController {
     public Result<DiaryCalendarVO> getCalender(String yearMonth){
         return Result.ok(diaryService.getCalendar(yearMonth));
     }
+    @GetMapping("/stats")
+    public Result<DiaryStatsVO> getStats(){
+        return Result.ok(diaryService.getStats());
+    }
 }

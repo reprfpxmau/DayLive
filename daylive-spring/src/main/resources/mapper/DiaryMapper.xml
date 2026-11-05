@@ -61,6 +61,36 @@
         ORDER BY diary_date DESC
     </select>
 
+    <select id="countAll" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM diary
+        WHERE user_id = #{userId}
+            AND deleted = 0
+    </select>
+    <select id="countByMonth" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM diary
+        WHERE user_id = #{userId}
+            AND diary_date &gt;= #{start}
+            AND diary_date &lt;= #{end}
+            AND deleted = 0
+    </select>
+    <select id="sumWordsByMonth" resultType="java.lang.Integer">
+        SELECT COALESCE(sum(word_count), 0)
+        FROM diary
+        WHERE user_id = #{userId}
+            AND diary_date &gt;= #{start}
+            AND diary_date &lt;= #{end}
+            AND deleted = 0
+    </select>
+    <select id="selectAllDates" resultType="java.time.LocalDate">
+        SELECT diary_date
+        FROM diary
+        WHERE user_id = #{userId}
+        ORDER BY diary_date ASC
+    </select>
+
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO diary
             (user_id, diary_date, title, content, word_count, mood, weather,
