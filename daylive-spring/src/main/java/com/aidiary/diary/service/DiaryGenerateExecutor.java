@@ -33,6 +33,7 @@ public class DiaryGenerateExecutor {
     public static final int TASK_FAILURE = 3; // 任务失败
     /** diary.status */
     public static final int DIARY_STATUS_SUCCESS = 1; // 日记生成成功
+    public static final int DIARY_STATUS_FAILURE = 2; // 日记生成失败
     /** chat_session.status */
     public static final int SESSION_STATUS_GENERATED = 1; // 会话生成成功
     /** diary.generate_type */
@@ -87,7 +88,13 @@ public class DiaryGenerateExecutor {
             }else if (errMsg.length() > 2000){
                 errMsg = errMsg.substring(0, 2000);
             }
-            asyncTaskMapper.updateStatus(taskId, TASK_FAILURE, errMsg);
+            asyncTaskMapper.updateStatus(taskId, TASK_FAILURE, errMsg); // 更新任务状态为失败
+            try {
+                diaryMapper.markFailed(userId, date); // 更新日记状态为失败
+            } catch (Exception ex) {
+                log.error("回写日记失败状态异常 userId={}, date={}", userId, date, ex);
+            }
+
         }
 
 

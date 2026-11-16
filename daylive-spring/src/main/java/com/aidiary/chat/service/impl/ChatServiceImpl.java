@@ -12,6 +12,7 @@ import com.aidiary.chat.vo.*;
 import com.aidiary.common.exception.BusinessException;
 import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.DateUtils;
+import com.aidiary.diary.mapper.DiaryEventMapper;
 import com.aidiary.framework.constant.UserContext;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -38,6 +39,8 @@ public class ChatServiceImpl implements ChatService {
     private ChatSessionMapper chatSessionMapper;
     @Autowired
     private ChatMessageMapper chatMessageMapper;
+    @Autowired
+    private DiaryEventMapper diaryEventMapper;
     @Autowired
     private AiProxyService aiProxyService;
 
@@ -118,16 +121,16 @@ public class ChatServiceImpl implements ChatService {
         List<ChatStreamRequest.ChatMessage> history = buildContext(sessionId);
         // 3.保存用户消息
         saveUserMessage(req, userId, sessionId, belongDate);
+        // 4.落助手占位
+        String aiMsgId = UUID.randomUUID().toString().replace("-", "");
+        saveAiPlaceholder(aiMsgId, sessionId, userId, belongDate, req.getTurnId());
 
-        // 4.组装发给Python的请求
+        // 5.组装发给Python的请求
         ChatStreamRequest pyReq = new ChatStreamRequest();
         pyReq.setUserId(userId);
         pyReq.setTurnId(req.getTurnId());
         pyReq.setContent(req.getContent());
         pyReq.setMessages(history);
-
-        // 5.AI消息ID的生成，提供给meta使用
-        String aiMsgId = UUID.randomUUID().toString().replace("-", "");
 
         // 6.转发调用AI服务端 落库 + 更新统计
         aiProxyService.chatStream(
@@ -136,12 +139,45 @@ public class ChatServiceImpl implements ChatService {
                 aiMsgId,
                 sessionId,
                 belongDate,
-                (fullText,tokens) -> {
-                    saveAiMessage(aiMsgId,sessionId,userId,belongDate,
-                            req.getTurnId(),fullText,tokens);
-                    chatSessionMapper.updateStats(sessionId,2,LocalDateTime.now());
-                });
+                (fullText, tokens) -> {
+                    markAiDone(userId, aiMsgId, fullText, tokens);
+                    chatSessionMapper.updateStats(sessionId, 2, LocalDateTime.now());
+                },
+                status -> markAiEnded(userId, aiMsgId, status));
     }
+    /** 占位 */
+    private void saveAiPlaceholder(String aiMsgId, Long sessionId, Long userId,
+                                   LocalDate belongDate, String turnId) {
+        ChatMessage msg = ChatMessage.builder()
+                .msgId(aiMsgId)
+                .sessionId(sessionId)
+                .userId(userId)
+                .belongDate(belongDate)
+                .role("assistant")
+                .messageType("text")
+                .turnId(turnId)
+                .generateStatus(0)
+                .build();
+        chatMessageMapper.insertPlaceholder(msg);
+    }
+
+    /** 正常结束：写正文 + tokens + 状态 1 */
+    private void markAiDone(Long userId, String msgId, String content, Integer tokens){
+        int rows = chatMessageMapper.updateAssistantDone(
+                userId, msgId, content, tokens == null ? 0 : tokens);
+        if (rows == 0){
+            log.warn("助手消息已结束或不存在，跳过更新 msgId={}", msgId);
+        }
+    }
+
+    /** 失败/取消：2 或 3 */
+    private void markAiEnded(Long userId, String msgId, Integer status){
+        int rows = chatMessageMapper.updateGenerateStatus(userId, msgId, status);
+        if (rows == 0){
+            log.info("助手消息已结束，忽略状态回写 msgId={}, status={}", msgId, status);
+        }
+    }
+
 
     /**
      * 根据会话ID构建上下文消息
@@ -182,29 +218,32 @@ public class ChatServiceImpl implements ChatService {
                 .build();
         try {
             chatMessageMapper.insert(msg);
+            // 首条消息落库时补写时间线标题（SQL 仅在 title 为空时生效）
+            String title = buildSessionTitle(req);
+            if (title != null && !title.isEmpty()){
+                chatSessionMapper.updateTitleIfEmpty(sessionId, title);
+            }
         } catch (DuplicateKeyException e){
             log.info("消息重复提交，已忽略，msgId={}",req.getMsgId());
         }
     }
 
-    /**
-     * AI消息保存
-     * */
-    private void saveAiMessage(String aiMsgId,Long sessionId,Long userId,
-                               LocalDate belongDate,String turnId,
-                               String content,Integer tokens){
-        ChatMessage msg = ChatMessage.builder()
-                .msgId(aiMsgId)
-                .sessionId(sessionId)
-                .userId(userId)
-                .belongDate(belongDate)
-                .role("assistant")
-                .content(content)
-                .messageType("text")
-                .turnId(turnId)
-                .tokens(tokens)
-                .build();
-        chatMessageMapper.insert(msg);
+    /** 时间线标题：取首条消息摘要，最多 30 个字符 */
+    private String buildSessionTitle(ChatSendRequest req){
+        if ("image".equals(req.getMessageType())){
+            return "[图片]";
+        }
+        if ("audio".equals(req.getMessageType())){
+            return "[语音]";
+        }
+        if (req.getContent() == null){
+            return null;
+        }
+        String text = req.getContent().trim().replaceAll("\\s+", " ");
+        if (text.isEmpty()){
+            return null;
+        }
+        return text.length() > 30 ? text.substring(0, 30) : text;
     }
 
     /**
@@ -248,7 +287,7 @@ public class ChatServiceImpl implements ChatService {
                 .content(m.getContent())
                 .mediaUrl(m.getMediaUrl())
                 .asrText(null)
-                .generateStatus(1)
+                .generateStatus(m.getGenerateStatus() == null ? 1 : m.getGenerateStatus())
                 .excludeFromDiary(parseIntOrZero(m.getExcludeFromDiary()))
                 .aigcMarked(parseIntOrZero(m.getAigcMarked()))
                 .createdAt(m.getCreatedAt() == null ? null : m.getCreatedAt().format(DATE_TIME_FMT))
@@ -312,6 +351,12 @@ public class ChatServiceImpl implements ChatService {
         // 4.消息数量 - 1 rows被更新1条数据时才将减少消息数量
         if (rows > 0){
             chatSessionMapper.decreaseMessageCount(msg.getSessionId(),rows);
+            // 5.级联事件：该轮抽出的事件失效（deleted_source=2 表示因删消息删除）
+            diaryEventMapper.softDeleteByTurnId(userId, msg.getTurnId(), 2);
+            // 6.日记已生成时置为需重算（SQL 内限定 status=1）
+            if (Boolean.TRUE.equals(needRegenerate)){
+                chatMessageMapper.markDiaryNeedRegenerate(userId, msg.getBelongDate());
+            }
         }
 
         // 5.构建结果VO

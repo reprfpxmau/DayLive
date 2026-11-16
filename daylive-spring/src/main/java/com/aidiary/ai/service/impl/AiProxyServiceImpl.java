@@ -15,9 +15,11 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 // TODO 框架完成后实现 —— AI 代理核心
 // 实现要点（避免踩坑）：
@@ -52,7 +54,8 @@ public class AiProxyServiceImpl implements AiProxyService {
                            String msgId,
                            Long sessionId,
                            LocalDate belongDate,
-                           BiConsumer<String, Integer> onComplete ) {
+                           BiConsumer<String, Integer> onComplete,
+                           Consumer<Integer> onEnd) {
         // TODO 实现见上方注释
         // 1.原子性计数器AtomicInteger
         AtomicInteger seq = new AtomicInteger();
@@ -61,8 +64,17 @@ public class AiProxyServiceImpl implements AiProxyService {
             // 1.2 StringBuilder线程不安全的字符串拼接工具
         StringBuilder fullText = new StringBuilder();
 
+        AtomicBoolean terminal = new AtomicBoolean(false);
+
+
         // 2.客户端打断
-        emitter.onCompletion(() -> dispose(subRef));
+        emitter.onCompletion(() -> {
+            dispose(subRef);
+            if (terminal.compareAndSet(false, true)){
+                log.info("客户端已断开，标记取消，msgId={}",msgId);
+                onEnd.accept(3);
+            }
+        });
         emitter.onTimeout(() -> {
             log.warn("SSE超时，msgId={}",msgId);
             dispose(subRef);
@@ -107,6 +119,9 @@ public class AiProxyServiceImpl implements AiProxyService {
                             err.put("message","AI服务暂时不可用");
                             err.put("retryable",true); //
                             send(emitter,"error",toJson(err));
+                            if (terminal.compareAndSet(false, true)) {
+                                onEnd.accept(2);
+                            }
                             emitter.complete();
                         },
                         // 请求完成
@@ -117,9 +132,11 @@ public class AiProxyServiceImpl implements AiProxyService {
                             done.put("tokens",0); //TODO Python 侧没有返回用量 后续补充
                             done.put("aigcMarked",1);
                             send(emitter,"done",toJson(done));
+                            // 先 CAS 再 complete：complete 会触发 onCompletion，避免成功被误判为取消
+                            if (terminal.compareAndSet(false, true)) {
+                                onComplete.accept(fullText.toString(), 0);
+                            }
                             emitter.complete();
-                            // 调用回调函数
-                            onComplete.accept(fullText.toString(), 0);
                         }
                 );
         subRef.set(disposable);

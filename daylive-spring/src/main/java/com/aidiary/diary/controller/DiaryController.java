@@ -67,4 +67,8 @@ public class DiaryController {
     public Result<DiaryStatsVO> getStats(){
         return Result.ok(diaryService.getStats());
     }
+    @PostMapping("/{id}/regenerate")
+    public Result<DiaryGenerateVO> regenerate(@PathVariable Long id){
+        return Result.ok(diaryService.regenerate(id));
+    }
 }

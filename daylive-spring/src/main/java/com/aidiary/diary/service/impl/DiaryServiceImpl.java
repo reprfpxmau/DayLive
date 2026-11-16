@@ -435,4 +435,39 @@ public class DiaryServiceImpl implements DiaryService {
         }
         return new int[]{currentStreak,maxStreak};
     }
+    @Override
+    public DiaryGenerateVO regenerate(Long id) {
+        Long userId = UserContext.requireUserId();
+        // 1.判断指定id的日记是否存在
+        Diary diary = diaryMapper.selectDetailById(id,userId);
+        if (diary == null){
+            throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
+        }
+        // 2.组装bizId
+        String bizId = userId + ":" + diary.getDiaryDate();
+        // 3.判断任务是否存在
+        AsyncTask active = asyncTaskMapper.selectActiveByBizId("diary_generate",bizId);
+        DiaryGenerateVO vo = new DiaryGenerateVO();
+        if (active != null){
+            vo.setTaskId(active.getId());
+        } else {
+            // 3.1 不存在则创建任务
+            AsyncTask task = AsyncTask.builder()
+                    .taskType("diary_generate")
+                    .bizId(bizId)
+                    .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + diary.getDiaryDate() + "\"}")
+                    .status(TASK_PENDING)
+                    .retryCount(0)
+                    .maxRetry(3)
+                    .build();
+            asyncTaskMapper.insert(task);
+            vo.setTaskId(task.getId());
+            // 3.2 提交任务
+            diaryGenerateExecutor.submit(task.getId(), userId,diary.getDiaryDate());
+        }
+        if (diary != null){
+            vo.setDiaryId(diary.getId());
+        }
+        return vo;
+    }
 }

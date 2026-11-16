@@ -62,5 +62,14 @@ public interface DiaryMapper {
     // 查询用户全部日记日期
     List<LocalDate> selectAllDates(@Param("userId") Long userId);
 
+    // 更新日记状态
+    // 置为生成中：0/1/2/3 都允许 → 0
+        int markGenerating(@Param("userId") Long userId,
+                           @Param("date") LocalDate date);
+
+        // 生成失败：只允许 0 → 2
+        int markFailed(@Param("userId") Long userId,
+                       @Param("date") LocalDate date);
+
 
 }

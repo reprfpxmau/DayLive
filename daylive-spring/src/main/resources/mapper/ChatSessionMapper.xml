@@ -9,22 +9,16 @@
         SELECT
             cs.id AS session_id,
             cs.diary_date AS belong_date,
+            cs.title AS title,
             cs.message_count AS message_count,
             cs.created_at AS created_at,
-                COALESCE((
-                    SELECT d.status
-                    FROM diary d
-                    WHERE d.user_id = #{userId} AND d.diary_date = #{belongDate}
-                    AND d.deleted = 0
-                    LIMIT 1
-                    ),0 ) AS diary_status,
-                COALESCE((
-                    SELECT 1
-                    FROM daily_summary ds
-                    WHERE ds.user_id = #{userId} AND ds.summary_date = #{belongDate}
-                    LIMIT 1
-                    ),0) AS summary_status
+            COALESCE(d.status, 0) AS diary_status,
+            d.id AS diary_id
         FROM chat_session cs
+        LEFT JOIN diary d
+            ON d.user_id = cs.user_id
+            AND d.diary_date = cs.diary_date
+            AND d.deleted = 0
         WHERE cs.user_id = #{userId}
         AND cs.diary_date = #{belongDate}
         AND cs.deleted = 0
@@ -35,10 +29,12 @@
         SELECT
             cs.id AS session_id,
             cs.diary_date AS belong_date,
+            cs.title AS title,
             cs.message_count AS message_count,
             cs.created_at AS created_at,
             COALESCE(d.status,0) AS diary_status,
-            0 AS summary_status
+            d.id AS diary_id,
+            d.mood AS mood
         FROM chat_session cs
         LEFT JOIN diary d
             ON d.user_id = cs.user_id
@@ -74,6 +70,14 @@
         WHERE user_id = #{userId}
             AND diary_date = #{belongDate}
             AND deleted = 0
+    </update>
+
+    <update id="updateTitleIfEmpty">
+        UPDATE chat_session
+        SET title = #{title}
+        WHERE id = #{sessionId}
+            AND deleted = 0
+            AND (title IS NULL OR title = '')
     </update>
 
 </mapper>

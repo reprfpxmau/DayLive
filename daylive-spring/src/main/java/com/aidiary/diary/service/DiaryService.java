@@ -68,4 +68,10 @@ public interface DiaryService {
      * 获取统计信息
      *  */
     DiaryStatsVO getStats();
+    /**
+     * 重新生成日记
+     * @param diaryId 日记ID
+     * @return 生成结果
+     */
+    DiaryGenerateVO regenerate(Long diaryId);
 }

@@ -28,7 +28,7 @@ export function getMessage(msgId) {
 
 /**
  * 发送消息（SSE 流式）
- * 后端 ChatSendRequest 用 @JsonProperty 声明了 snake_case 字段，这里统一做一次映射
+ * 后端 ChatSendRequest 为 camelCase 字段（msgId/turnId/messageType/mediaUrl）
  * @param {object} data 请求体 { msgId, turnId, content, messageType, mediaUrl }
  * @param {object} handlers { onMeta, onDelta, onDone, onError, onFinish }
  * @returns {{ abort: Function, isFinished: Function }}
@@ -36,11 +36,11 @@ export function getMessage(msgId) {
 export function sendMessage(data, handlers) {
 	const d = data || {}
 	const body = {
-		msg_id: d.msgId || d.msg_id,
-		turn_id: d.turnId || d.turn_id,
+		msgId: d.msgId || d.msg_id,
+		turnId: d.turnId || d.turn_id,
 		content: d.content,
-		message_type: d.messageType || d.message_type || 'text',
-		media_url: d.mediaUrl || d.media_url
+		messageType: d.messageType || d.message_type || 'text',
+		mediaUrl: d.mediaUrl || d.media_url
 	}
 	return sse(Object.assign({ url: '/api/chat/send', data: body }, handlers || {}))
 }

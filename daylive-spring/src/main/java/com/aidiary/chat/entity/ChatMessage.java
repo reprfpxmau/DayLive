@@ -43,6 +43,8 @@ public class ChatMessage {
     private String turnId;
     // 消耗token数
     private Integer tokens;
+    // 生成状态 0生成中 1完成 2失败 3已取消（仅 assistant 有意义）
+    private Integer generateStatus;
     // 审核状态
     private String auditStatus;
     // 审核跟踪id

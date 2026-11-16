@@ -16,12 +16,12 @@ export function getDetail(id) {
 
 /**
  * 触发日记生成（异步任务）
- * 后端 DiaryGenerateDTO 用 @JsonProperty("diary_date")，这里做一次字段映射
+ * 后端 DiaryGenerateDTO 为 camelCase（diaryDate）
  * @param {object} data { diaryDate } 不传则后端默认「昨天」
  */
 export function generate(data) {
 	const d = data || {}
-	return post('/api/diaries/generate', { diary_date: d.diaryDate || d.diary_date })
+	return post('/api/diaries/generate', { diaryDate: d.diaryDate || d.diary_date })
 }
 
 /** 重新生成（消息删除/排除后覆盖原行，需用户确认） */

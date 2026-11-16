@@ -142,5 +142,22 @@
             AND id = #{id}
     </update>
 
+    <update id="markGenerating">
+        UPDATE diary
+        SET status = 0
+        WHERE user_id = #{userId}
+        AND diary_date = #{diaryDate}
+        AND deleted = 0
+    </update>
+
+    <update id="markFailed">
+        UPDATE diary
+        SET status = 2
+        WHERE user_id = #{userId}
+        AND diary_date = #{diaryDate}
+        AND deleted = 0
+        AND status = 0
+    </update>
+
 
 </mapper>

@@ -22,6 +22,14 @@ public interface DiaryEventMapper {
     int deleteEventsByDiaryId(@Param("diaryId") Long diaryId);
 
     /**
+     * 按来源轮次软删事件
+     * @param deletedSource 删除来源 1删日记 2删消息 3重生成或编辑替换
+     * */
+    int softDeleteByTurnId(@Param("userId") Long userId,
+                           @Param("turnId") String turnId,
+                           @Param("deletedSource") Integer deletedSource);
+
+    /**
      * 批量插入事件列表
      * */
     int batchInsert(@Param("list") List<DiaryEvent> diaryEvents);

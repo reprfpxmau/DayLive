@@ -21,6 +21,15 @@
         AND deleted = 0
     </update>
 
+    <update id="softDeleteByTurnId">
+        UPDATE diary_event
+        SET deleted = UNIX_TIMESTAMP(),
+            deleted_source = #{deletedSource}
+        WHERE user_id = #{userId}
+        AND source_turn_id = #{turnId}
+        AND deleted = 0
+    </update>
+
     <insert id="batchInsert">
         INSERT INTO diary_event
         (diary_id, user_id, source_turn_id, event_type, event_name,

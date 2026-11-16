@@ -5,7 +5,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.LocalDate;
 import java.util.function.BiConsumer;
-
+import java.util.function.Consumer;
 /**
  * AI 代理服务：Java → Python AI 网关
  *
@@ -30,7 +30,8 @@ public interface AiProxyService {
                     String msgId,
                     Long sessionId,
                     LocalDate belongDate,
-                    BiConsumer<String,Integer> onComplete);
+                    BiConsumer<String,Integer> onComplete,
+                    Consumer<Integer> onEnd);
 
     /**
      * 非流式调用：事件提取 / 记忆提取等批量任务用，阻塞返回结果

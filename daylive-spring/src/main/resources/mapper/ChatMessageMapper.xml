@@ -11,6 +11,14 @@
             (#{msgId},#{sessionId},#{userId},#{belongDate},#{role},#{content},#{messageType},#{mediaUrl,jdbcType=VARCHAR},#{turnId},#{tokens,jdbcType=INTEGER})
     </insert>
 
+    <!-- 助手占位行：content 为空、generate_status=0，等流结束后再更新 -->
+    <insert id="insertPlaceholder" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO chat_message
+            (msg_id,session_id,user_id,belong_date,role,content,message_type,turn_id,generate_status)
+        VALUES
+            (#{msgId},#{sessionId},#{userId},#{belongDate},'assistant',NULL,'text',#{turnId},0)
+    </insert>
+
 
     <select id="selectRecent" resultType="com.aidiary.chat.entity.ChatMessage">
         SELECT
@@ -27,7 +35,7 @@
 
     <select id="selectPageByDate" resultType="com.aidiary.chat.entity.ChatMessage">
         SELECT id,msg_id,session_id,user_id,belong_date,role,content,
-        message_type,media_url,media_duration,turn_id,tokens,
+        message_type,media_url,media_duration,turn_id,tokens,generate_status,
         audit_status, aigc_marked, exclude_from_diary, created_at
         FROM chat_message
         WHERE user_id = #{userId}
@@ -38,7 +46,7 @@
     </select>
     <select id="selectByMsgId" resultType="com.aidiary.chat.entity.ChatMessage">
         SELECT id,msg_id,session_id,user_id,belong_date,role,content,
-            message_type,media_url,media_duration,turn_id,tokens,
+            message_type,media_url,media_duration,turn_id,tokens,generate_status,
             audit_status, aigc_marked, exclude_from_diary, created_at
         FROM chat_message
         WHERE user_id = #{userId}
@@ -80,6 +88,26 @@
         WHERE user_id = #{userId}
             AND msg_id = #{msgId}
             AND deleted = 0
+    </update>
+
+    <!-- 正常结束：写正文与 tokens，状态 0 → 1；条件保证结束后不再被改写 -->
+    <update id="updateAssistantDone">
+        UPDATE chat_message
+        SET content = #{content},
+            tokens = #{tokens,jdbcType=INTEGER},
+            generate_status = 1
+        WHERE user_id = #{userId}
+            AND msg_id = #{msgId}
+            AND generate_status = 0
+    </update>
+
+    <!-- 失败/取消：0 → 2 或 0 → 3 -->
+    <update id="updateGenerateStatus">
+        UPDATE chat_message
+        SET generate_status = #{generateStatus}
+        WHERE user_id = #{userId}
+            AND msg_id = #{msgId}
+            AND generate_status = 0
     </update>
 
     <update id="markExcludeFromDiary">

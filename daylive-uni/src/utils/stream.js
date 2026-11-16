@@ -82,7 +82,7 @@ function completeEnd(buf) {
  * 建立一条 SSE 连接
  * @param {object} o
  * @param {string} o.url 接口路径
- * @param {object} o.data 请求体（msg_id / turn_id / content / message_type / media_url）
+ * @param {object} o.data 请求体（msgId / turnId / content / messageType / mediaUrl）
  * @param {Function} [o.onMeta]   首帧 {"msgId","turnId","sessionId","belongDate"}
  * @param {Function} [o.onDelta]  增量帧 {"seq","text"}
  * @param {Function} [o.onDone]   结束帧 {"msgId","finishReason","tokens","aigcMarked"}

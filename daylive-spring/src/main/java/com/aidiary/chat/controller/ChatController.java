@@ -29,7 +29,7 @@ public class ChatController {
     @GetMapping("/sessions")
     public Result<SessionPageVO> getHistory(
             @RequestParam(defaultValue = "1") int pageNum,
-            @RequestParam(defaultValue = "10") int pageSize){
+            @RequestParam(defaultValue = "20") int pageSize){
         return Result.ok(chatService.getHistory(pageNum, pageSize));
     }
 

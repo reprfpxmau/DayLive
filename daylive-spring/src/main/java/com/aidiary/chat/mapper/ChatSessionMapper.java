@@ -41,4 +41,8 @@ public interface ChatSessionMapper {
     int updateStatusByDate(@Param("userId") Long userId,
                            @Param("belongDate") LocalDate belongDate,
                            @Param("status") Integer status);
+
+    /** 首条消息写入时间线标题（仅在标题为空时生效） */
+    int updateTitleIfEmpty(@Param("sessionId") Long sessionId,
+                           @Param("title") String title);
 }

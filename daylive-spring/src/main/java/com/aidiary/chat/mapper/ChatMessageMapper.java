@@ -50,6 +50,29 @@ public interface ChatMessageMapper {
     int markDiaryNeedRegenerate(@Param("userId") Long userId,
                                 @Param("diaryDate") LocalDate diaryDate);
 
+    /**
+     * 插入助手占位行
+     * content=NULL、generate_status=0，meta 帧的 msgId 使用该行
+     * */
+    int insertPlaceholder(ChatMessage message);
+
+    /**
+     * 流正常结束：写正文、tokens，状态置 1
+     * 仅当 generate_status=0 时生效，避免覆盖已取消/已失败的状态
+     * */
+    int updateAssistantDone(@Param("userId") Long userId,
+                            @Param("msgId") String msgId,
+                            @Param("content") String content,
+                            @Param("tokens") Integer tokens);
+
+    /**
+     * 流失败/取消：0 → 2 或 0 → 3
+     * 仅当 generate_status=0 时生效，保证结束状态只落一次
+     * */
+    int updateGenerateStatus(@Param("userId") Long userId,
+                             @Param("msgId") String msgId,
+                             @Param("generateStatus") Integer generateStatus);
+
     int countForDiary(@Param("userId") Long userId,
                        @Param("belongDate") LocalDate belongDate);
 
