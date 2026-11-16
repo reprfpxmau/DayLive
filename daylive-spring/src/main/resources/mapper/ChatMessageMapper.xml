@@ -55,28 +55,45 @@
         LIMIT 1
     </select>
 
+    <!-- 有效 turn：该轮 user 消息必须未删、未排除，否则整轮（含 assistant）不参与日记 -->
     <select id="countForDiary" resultType="java.lang.Integer">
         SELECT COUNT(*)
-        FROM chat_message
-        WHERE user_id = #{userId}
-            AND belong_date = #{belongDate}
-            AND exclude_from_diary = 0
-            AND content IS NOT NULL
-            AND content != ''
-            AND deleted = 0
+        FROM chat_message m
+        WHERE m.user_id = #{userId}
+            AND m.belong_date = #{belongDate}
+            AND m.exclude_from_diary = 0
+            AND m.content IS NOT NULL
+            AND m.content != ''
+            AND m.deleted = 0
+            AND EXISTS (
+                SELECT 1 FROM chat_message u
+                WHERE u.user_id = m.user_id
+                    AND u.turn_id = m.turn_id
+                    AND u.role = 'user'
+                    AND u.deleted = 0
+                    AND u.exclude_from_diary = 0
+            )
     </select>
 
     <select id="selectForDiary" resultType="com.aidiary.chat.entity.ChatMessage">
-        SELECT id,msg_id,session_id,user_id,belong_date,role,content,
-            message_type,turn_id,created_at
-        FROM chat_message
-        WHERE user_id = #{userId}
-            AND belong_date = #{belongDate}
-            AND exclude_from_diary = 0
-            AND content IS NOT NULL
-            AND content != ''
-            AND deleted = 0
-        ORDER BY id ASC
+        SELECT m.id,m.msg_id,m.session_id,m.user_id,m.belong_date,m.role,m.content,
+            m.message_type,m.turn_id,m.created_at
+        FROM chat_message m
+        WHERE m.user_id = #{userId}
+            AND m.belong_date = #{belongDate}
+            AND m.exclude_from_diary = 0
+            AND m.content IS NOT NULL
+            AND m.content != ''
+            AND m.deleted = 0
+            AND EXISTS (
+                SELECT 1 FROM chat_message u
+                WHERE u.user_id = m.user_id
+                    AND u.turn_id = m.turn_id
+                    AND u.role = 'user'
+                    AND u.deleted = 0
+                    AND u.exclude_from_diary = 0
+            )
+        ORDER BY m.id ASC
     </select>
 
 

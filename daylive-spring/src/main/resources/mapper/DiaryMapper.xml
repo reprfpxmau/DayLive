@@ -6,27 +6,30 @@
 
 
     <select id="selectDiariesPage" resultType="com.aidiary.diary.vo.DiaryVO">
-        SELECT id,diary_date AS belongDate,
-                title,mood,word_count AS wordCount,
-                status,0 AS eventCount,
-                created_at AS createdAt
-        FROM diary
-        WHERE user_id = #{userId}
-            AND deleted = 0
+        SELECT d.id,
+                d.diary_date AS belongDate,
+                d.title,d.mood,d.word_count AS wordCount,
+                d.status,
+                (SELECT COUNT(*) FROM diary_event e
+                 WHERE e.diary_id = d.id AND e.deleted = 0) AS eventCount,
+                d.created_at AS createdAt
+        FROM diary d
+        WHERE d.user_id = #{userId}
+            AND d.deleted = 0
         <if test="query.keyword != null and query.keyword != ''">
-            AND (title LIKE CONCAT('%', #{query.keyword}, '%')
-            OR content LIKE CONCAT('%', #{query.keyword}, '%'))
+            AND (d.title LIKE CONCAT('%', #{query.keyword}, '%')
+            OR d.content LIKE CONCAT('%', #{query.keyword}, '%'))
         </if>
         <if test="query.mood != null and query.mood != ''">
-            AND mood = #{query.mood}
+            AND d.mood = #{query.mood}
         </if>
         <if test="query.startDate != null">
-            AND diary_date &gt;= #{query.startDate}
+            AND d.diary_date &gt;= #{query.startDate}
         </if>
         <if test="query.endDate != null">
-            AND diary_date &lt;= #{query.endDate}
+            AND d.diary_date &lt;= #{query.endDate}
         </if>
-        ORDER BY diary_date DESC
+        ORDER BY d.diary_date DESC
     </select>
 
     <select id="selectByDate" resultType="com.aidiary.diary.entity.Diary">
@@ -66,6 +69,7 @@
         FROM diary
         WHERE user_id = #{userId}
             AND deleted = 0
+            AND status = 1
     </select>
     <select id="countByMonth" resultType="java.lang.Integer">
         SELECT COUNT(*)
@@ -74,6 +78,7 @@
             AND diary_date &gt;= #{start}
             AND diary_date &lt;= #{end}
             AND deleted = 0
+            AND status = 1
     </select>
     <select id="sumWordsByMonth" resultType="java.lang.Integer">
         SELECT COALESCE(sum(word_count), 0)
@@ -82,11 +87,14 @@
             AND diary_date &gt;= #{start}
             AND diary_date &lt;= #{end}
             AND deleted = 0
+            AND status = 1
     </select>
     <select id="selectAllDates" resultType="java.time.LocalDate">
         SELECT diary_date
         FROM diary
         WHERE user_id = #{userId}
+            AND deleted = 0
+            AND status = 1
         ORDER BY diary_date ASC
     </select>
 
@@ -100,6 +108,12 @@
             #{mood,jdbcType=VARCHAR}, #{weather,jdbcType=VARCHAR},
             #{rawTranscript,jdbcType=LONGVARCHAR}, #{generateType}, #{status},
             #{generatedAt})
+    </insert>
+
+    <!-- 预建“生成中”日记行：只写必填列，避免一堆 null 参数 -->
+    <insert id="insertGenerating" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO diary (user_id, diary_date, generate_type, status)
+        VALUES (#{userId}, #{diaryDate}, 1, 0)
     </insert>
 
     <update id="updateContent">

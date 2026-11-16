@@ -16,8 +16,19 @@
 
     <update id="deleteEventsByDiaryId">
         UPDATE diary_event
-        SET deleted = UNIX_TIMESTAMP()
+        SET deleted = UNIX_TIMESTAMP(),
+            deleted_source = #{deletedSource}
         WHERE diary_id = #{diaryId}
+        AND deleted = 0
+    </update>
+
+    <!-- 只软删用户手动事件，AI 抽取事件保留 -->
+    <update id="deleteManualEventsByDiaryId">
+        UPDATE diary_event
+        SET deleted = UNIX_TIMESTAMP(),
+            deleted_source = #{deletedSource}
+        WHERE diary_id = #{diaryId}
+        AND source_turn_id = 'manual'
         AND deleted = 0
     </update>
 

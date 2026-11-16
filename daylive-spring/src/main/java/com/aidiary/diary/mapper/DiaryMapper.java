@@ -65,11 +65,14 @@ public interface DiaryMapper {
     // 更新日记状态
     // 置为生成中：0/1/2/3 都允许 → 0
         int markGenerating(@Param("userId") Long userId,
-                           @Param("date") LocalDate date);
+                           @Param("diaryDate") LocalDate diaryDate);
 
         // 生成失败：只允许 0 → 2
         int markFailed(@Param("userId") Long userId,
-                       @Param("date") LocalDate date);
+                       @Param("diaryDate") LocalDate diaryDate);
 
+    /** 预建"生成中"日记行：只写必填列，其余留空 */
+    int insertGenerating(@Param("userId") Long userId,
+                         @Param("diaryDate") LocalDate diaryDate);
 
 }

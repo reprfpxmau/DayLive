@@ -26,7 +26,6 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.buffer.DataBufferWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +45,8 @@ public class DiaryServiceImpl implements DiaryService {
     /** async_retry_task.status 取值 */
     private static final int TASK_PENDING = 0;
     private static final int TASK_SUCCESS = 2;
+    /** diary.status 取值 */
+    private static final int DIARY_STATUS_GENERATING = 0;
 
     /** 日期时间格式化器 */
     private static final DateTimeFormatter DATE_TIME_FMT =
@@ -97,10 +98,13 @@ public class DiaryServiceImpl implements DiaryService {
         // 2.查询日期是否存在
         int msgCount = chatMessageMapper.countForDiary(userId, date);
         if (msgCount == 0){
-            throw BusinessException.of(ResultCode.MESSAGE_NOT_FOUND);
+            throw BusinessException.of(ResultCode.DIARY_NO_MESSAGE);
         }
             // 2.1 查询该日期是否已生成日记
             Diary existing = diaryMapper.selectByDate(userId, date);
+            if (existing != null && Integer.valueOf(1).equals(existing.getStatus())){
+                throw BusinessException.of(ResultCode.DIARY_ALREADY_EXISTS);
+            }
         // 3.防止重复生成 如果active不等于空则已有任务
         String bizId = userId + ":" + date;
         AsyncTask active = asyncTaskMapper.selectActiveByBizId("diary_generate",bizId);
@@ -230,6 +234,7 @@ public class DiaryServiceImpl implements DiaryService {
         List<DiaryEventVO> eventVOs = new ArrayList<>(events.size());
         for (DiaryEvent e : events){
             DiaryEventVO ev = DiaryEventVO.builder()
+                    .eventId(e.getId())
                     .eventType(e.getEventType())
                     .eventName(e.getEventName())
                     .eventTime(e.getEventTime() == null
@@ -237,6 +242,7 @@ public class DiaryServiceImpl implements DiaryService {
                     .location(e.getEventLocation())
                     .emotion(e.getEmotion())
                     .summary(e.getSummary())
+                    .source("manual".equals(e.getSourceTurnId()) ? "manual" : "auto")
                     .build();
             eventVOs.add(ev);
         }
@@ -266,17 +272,19 @@ public class DiaryServiceImpl implements DiaryService {
         if (diary == null){
             throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
         }
+        // 1.1 生成中不允许编辑，避免覆盖进行中的任务
+        if (Integer.valueOf(DIARY_STATUS_GENERATING).equals(diary.getStatus())){
+            throw BusinessException.of(ResultCode.OPERATION_NOT_ALLOWED);
+        }
         // 2.重新统计正文数
         Integer wordCount = dto.getContent() == null ? null : countChars(dto.getContent());
         // 3.更新日记
         diaryMapper.updateDetail(userId,id,dto,wordCount);
 
-        // 4.全量替换events 先删除再插入
+        // 4.只替换手动事件：先删 manual，再插新 manual（AI 事件保留）
         if (dto.getEvents() != null){
-            // 4.1 删除
-            diaryEventMapper.deleteEventsByDiaryId(diary.getId());
+            diaryEventMapper.deleteManualEventsByDiaryId(diary.getId(), 3);
             if (!dto.getEvents().isEmpty()){
-                // 4.2 插入
                 List<DiaryEvent> events = buildEvents(diary, dto.getEvents());
                 diaryEventMapper.batchInsert(events);
             }
@@ -332,8 +340,8 @@ public class DiaryServiceImpl implements DiaryService {
         if (rows == 0 ){
             return OkVO.of();
         }
-        // 3.软删除日记事件
-        diaryEventMapper.deleteEventsByDiaryId(diary.getId());
+        // 3.软删除日记事件（deleted_source=1 表示随日记删除）
+        diaryEventMapper.deleteEventsByDiaryId(diary.getId(), 1);
         // 4.更改会话状态 为记录中
         chatSessionMapper.updateStatusByDate(userId,diary.getDiaryDate(),0);
 
