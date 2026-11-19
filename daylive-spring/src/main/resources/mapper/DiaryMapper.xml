@@ -110,8 +110,9 @@
             #{generatedAt})
     </insert>
 
-    <!-- 预建“生成中”日记行：只写必填列，避免一堆 null 参数 -->
-    <insert id="insertGenerating" useGeneratedKeys="true" keyProperty="id">
+    <!-- 预建“生成中”日记行：只写必填列，避免一堆 null 参数
+         注意：多参数方法不能配 useGeneratedKeys，否则 MyBatis 无法确定回填到哪个参数 -->
+    <insert id="insertGenerating">
         INSERT INTO diary (user_id, diary_date, generate_type, status)
         VALUES (#{userId}, #{diaryDate}, 1, 0)
     </insert>

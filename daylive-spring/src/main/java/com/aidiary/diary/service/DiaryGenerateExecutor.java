@@ -100,18 +100,27 @@ public class DiaryGenerateExecutor {
 
     }
     private DiaryAiResult callPython(Long userId, LocalDate date, List<ChatMessage> rows){
-        // 1.构造请求参数DiaryAiRequest
+        // 1.取预建的日记行
+        Diary diary = diaryMapper.selectByDate(userId, date);
+        if (diary == null){
+            throw new IllegalStateException("日记行不存在，无法生成");
+        }
+        // 2.构造请求参数DiaryAiRequest
         DiaryAiRequest req = new DiaryAiRequest();
-        req.setUserId(userId);
-        req.setDiaryDate(date.toString());
-        // 2.将消息转换为DiaryAiRequest.Message列表
+        req.setDiaryId(diary.getId());
+        req.setBelongDate(date.toString());
+        // 3.将消息转换为DiaryAiRequest.Message列表（带 turn_id 供事件回溯）
         req.setMessages(rows.stream().map(msg -> {
             DiaryAiRequest.Message m = new DiaryAiRequest.Message();
+            m.setTurnId(msg.getTurnId());
             m.setRole(msg.getRole());
             m.setContent(msg.getContent());
             return m;
         }).toList());
-        // 3.调用AI服务生成日记
+        // 4.记忆/排除轮次暂为空：消息已在 SQL 里过滤
+        req.setValidMemoryIds(List.of());
+        req.setExcludeTurnIds(List.of());
+        // 5.调用AI服务生成日记
         return aiWebClient.post()
                 .uri("internal/ai/diary/generate")
                 .bodyValue(req)
@@ -131,7 +140,7 @@ public class DiaryGenerateExecutor {
                     .diaryDate(date)
                     .title(result.getTitle())
                     .content(result.getContent())
-                    .wordCount(result.getWordCount())
+                    .wordCount(countChars(result.getContent()))
                     .mood(result.getMood())
                     .weather(result.getWeather())
                     .rawTranscript(transcript)
@@ -143,7 +152,7 @@ public class DiaryGenerateExecutor {
         } else {
             existing.setTitle(result.getTitle());
             existing.setContent(result.getContent());
-            existing.setWordCount(result.getWordCount());
+            existing.setWordCount(countChars(result.getContent()));
             existing.setMood(result.getMood());
             existing.setWeather(result.getWeather());
             existing.setRawTranscript(transcript);
@@ -152,6 +161,15 @@ public class DiaryGenerateExecutor {
             diaryMapper.updateContent(existing);
         }
     }
+
+    /** 字数：去掉所有空白字符后的长度，由 Java 重算 */
+    private Integer countChars(String content){
+        if (content == null){
+            return 0;
+        }
+        return content.replaceAll("\\s", "").length();
+    }
+
     private String buildTranscript(List<ChatMessage> rows){
         // 1. StringBuilder用于拼接字符串
         StringBuilder transcript = new StringBuilder();

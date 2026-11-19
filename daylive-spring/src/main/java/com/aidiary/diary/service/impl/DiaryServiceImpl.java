@@ -26,6 +26,7 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -95,43 +96,54 @@ public class DiaryServiceImpl implements DiaryService {
         if (date == null){
             date = DateUtils.toBelongDate(LocalDateTime.now().minusDays(1));
         }
-        // 2.查询日期是否存在
+        // 2.有效消息数为 0 → 40046
         int msgCount = chatMessageMapper.countForDiary(userId, date);
         if (msgCount == 0){
             throw BusinessException.of(ResultCode.DIARY_NO_MESSAGE);
         }
-            // 2.1 查询该日期是否已生成日记
-            Diary existing = diaryMapper.selectByDate(userId, date);
-            if (existing != null && Integer.valueOf(1).equals(existing.getStatus())){
-                throw BusinessException.of(ResultCode.DIARY_ALREADY_EXISTS);
+        // 3.已有日记且已成功 → 40043
+        Diary existing = diaryMapper.selectByDate(userId, date);
+        if (existing != null && Integer.valueOf(1).equals(existing.getStatus())){
+            throw BusinessException.of(ResultCode.DIARY_ALREADY_EXISTS);
+        }
+        // 4.确保日记行存在且为生成中（必须在建任务前完成）
+        Long diaryId;
+        if (existing == null){
+            try {
+                diaryMapper.insertGenerating(userId, date);
+                diaryId = diaryMapper.selectByDate(userId, date).getId();
+            } catch (DuplicateKeyException e){
+                // 并发下已被另一个请求建行，重查即可
+                Diary again = diaryMapper.selectByDate(userId, date);
+                diaryId = again.getId();
+                diaryMapper.markGenerating(userId, date);
             }
-        // 3.防止重复生成 如果active不等于空则已有任务
-        String bizId = userId + ":" + date;
-        AsyncTask active = asyncTaskMapper.selectActiveByBizId("diary_generate",bizId);
-
-        // 4.如果日记已存在则返回任务ID 否则新建异步任务
+        } else {
+            diaryId = existing.getId();
+            diaryMapper.markGenerating(userId, date);
+        }
+        // 5.防重复任务
         DiaryGenerateVO vo = new DiaryGenerateVO();
+        vo.setDiaryId(diaryId);
+        String bizId = userId + ":" + date;
+        AsyncTask active = asyncTaskMapper.selectActiveByBizId(TASK_TYPE_DIARY_GENERATE, bizId);
         if (active != null){
             vo.setTaskId(active.getId());
-        } else {
-            // 4.1 创建异步任务
-            AsyncTask task = AsyncTask.builder()
-                    .taskType("diary_generate")
-                    .bizId(bizId)
-                    .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + date + "\"}")
-                    .status(TASK_PENDING)
-                    .retryCount(0)
-                    .maxRetry(3)
-                    .build();
-            asyncTaskMapper.insert(task);
-            vo.setTaskId(task.getId());
-             // 5.投递给异步执行器
-            diaryGenerateExecutor.submit(task.getId(),userId,date); // 提交给异步执行器
+            return vo;
         }
-
-        if (existing != null) {
-            vo.setDiaryId(existing.getId());
-        }
+        // 6.新建任务
+        AsyncTask task = AsyncTask.builder()
+                .taskType(TASK_TYPE_DIARY_GENERATE)
+                .bizId(bizId)
+                .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + date + "\"}")
+                .status(TASK_PENDING)
+                .retryCount(0)
+                .maxRetry(3)
+                .build();
+        asyncTaskMapper.insert(task);
+        vo.setTaskId(task.getId());
+        // 7.所有写库完成后再提交执行器（本方法不能加事务）
+        diaryGenerateExecutor.submit(task.getId(), userId, date);
         return vo;
     }
 
@@ -451,31 +463,30 @@ public class DiaryServiceImpl implements DiaryService {
         if (diary == null){
             throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
         }
-        // 2.组装bizId
-        String bizId = userId + ":" + diary.getDiaryDate();
-        // 3.判断任务是否存在
-        AsyncTask active = asyncTaskMapper.selectActiveByBizId("diary_generate",bizId);
         DiaryGenerateVO vo = new DiaryGenerateVO();
+        vo.setDiaryId(diary.getId());
+        // 2.防重复：进行中的任务直接复用
+        String bizId = userId + ":" + diary.getDiaryDate();
+        AsyncTask active = asyncTaskMapper.selectActiveByBizId(TASK_TYPE_DIARY_GENERATE, bizId);
         if (active != null){
             vo.setTaskId(active.getId());
-        } else {
-            // 3.1 不存在则创建任务
-            AsyncTask task = AsyncTask.builder()
-                    .taskType("diary_generate")
-                    .bizId(bizId)
-                    .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + diary.getDiaryDate() + "\"}")
-                    .status(TASK_PENDING)
-                    .retryCount(0)
-                    .maxRetry(3)
-                    .build();
-            asyncTaskMapper.insert(task);
-            vo.setTaskId(task.getId());
-            // 3.2 提交任务
-            diaryGenerateExecutor.submit(task.getId(), userId,diary.getDiaryDate());
+            return vo;
         }
-        if (diary != null){
-            vo.setDiaryId(diary.getId());
-        }
+        // 3.置生成中：0/1/2/3 一律 → 0，旧正文保留
+        diaryMapper.markGenerating(userId, diary.getDiaryDate());
+        // 4.新建任务
+        AsyncTask task = AsyncTask.builder()
+                .taskType(TASK_TYPE_DIARY_GENERATE)
+                .bizId(bizId)
+                .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + diary.getDiaryDate() + "\"}")
+                .status(TASK_PENDING)
+                .retryCount(0)
+                .maxRetry(3)
+                .build();
+        asyncTaskMapper.insert(task);
+        vo.setTaskId(task.getId());
+        // 5.提交任务
+        diaryGenerateExecutor.submit(task.getId(), userId, diary.getDiaryDate());
         return vo;
     }
 }

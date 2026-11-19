@@ -32,6 +32,7 @@
         AND deleted = 0
     </update>
 
+    <!-- 按来源轮次软删（删除消息级联） -->
     <update id="softDeleteByTurnId">
         UPDATE diary_event
         SET deleted = UNIX_TIMESTAMP(),

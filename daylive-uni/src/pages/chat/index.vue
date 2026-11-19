@@ -224,7 +224,8 @@
 			},
 			canViewDiary() {
 				const d = this.activeDiary
-				return !!d.hasDiary && d.status === 1 && !!d.diaryId
+				// status=3 表示有新内容、建议重算，但旧版正文仍可查看
+				return !!d.hasDiary && (d.status === 1 || d.status === 3) && !!d.diaryId
 			},
 			/** 日历格子：当月日期 + 是否今天 / 是否当前查看 / 是否有对话 */
 			calCells() {

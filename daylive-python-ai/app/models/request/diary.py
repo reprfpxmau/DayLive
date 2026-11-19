@@ -1,21 +1,26 @@
 from typing import List
-from pydantic import BaseModel,Field
+from pydantic import BaseModel, Field
+
 
 class DiaryMessage(BaseModel):
-    """对话消息(只保留生成日记需要的字段)"""
-    role:str = Field(description="user / assistant")
-    content:str = Field(min_length=1)
+    """对话消息（带轮次 ID，后续事件抽取需要）"""
+    turn_id: str = Field(min_length=1, description="轮次 ID")
+    role: str = Field(description="user / assistant")
+    content: str = Field(min_length=1)
+
 
 class DiaryGenerateRequest(BaseModel):
-    """生成日记请求"""
-    user_id:int = Field(gt=0)
-    diary_date:str = Field(min_length=10,max_length=10,description="YYYY-MM-DD")
-    messages:List[DiaryMessage] = Field(default_factory=list)
+    """生成日记请求（内部接口统一 snake_case）"""
+    diary_id: int = Field(gt=0, description="Java 预建的日记 ID")
+    belong_date: str = Field(min_length=10, max_length=10, description="归属日期 YYYY-MM-DD")
+    messages: List[DiaryMessage] = Field(default_factory=list)
+    valid_memory_ids: List[int] = Field(default_factory=list)
+    exclude_turn_ids: List[str] = Field(default_factory=list)
+
 
 class DiaryGenerateResult(BaseModel):
-    """生成日记结果"""
-    title:str
-    content:str
-    mood:str
-    weather:str
-    word_count:int
+    """生成日记结果（word_count 由 Java 重算，Python 不返回）"""
+    title: str
+    content: str
+    mood: str
+    weather: str
