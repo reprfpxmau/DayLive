@@ -1,13 +1,14 @@
 from fastapi import FastAPI,Depends
 from fastapi.responses import StreamingResponse
-from app.core.chains.chat_chain import stream_reply
 from app.api.deps import verify_internal_key
 import json
-from app.models.request.chat import ChatStreamRequest
 import logging
+from app.models.request.chat import ChatStreamRequest
+from app.core.chains.chat_chain import stream_reply
 from app.models.request.diary import DiaryGenerateRequest
 from app.core.chains.diary_chain import generate_diary
-
+from app.models.request.event import EventExtractRequest
+from app.core.chains.event_chain import extract_events
 app = FastAPI(title = "DayLive AI Service")
 logger = logging.getLogger(__name__)
 
@@ -48,3 +49,7 @@ async def event_stream(req: ChatStreamRequest):
 @app.post("/internal/ai/diary/generate",dependencies=[Depends(verify_internal_key)])
 async def diary_generate(req:DiaryGenerateRequest):
     return await generate_diary(req)
+
+@app.post("/internal/ai/chat/complete",dependencies=[Depends(verify_internal_key)])
+async def chat_complete(req:EventExtractRequest):
+    return await extract_events(req)
