@@ -174,5 +174,25 @@
         AND status = 0
     </update>
 
+    <!-- 新消息晚于日记生成时间：已成功日记置为需重算 -->
+    <update id="markNeedRecalculateAfter">
+        UPDATE diary
+        SET status = 3
+        WHERE user_id = #{userId}
+        AND diary_date = #{diaryDate}
+        AND deleted = 0
+        AND status = 1
+        AND generated_at IS NOT NULL
+        AND EXISTS (
+        SELECT 1 FROM chat_message m
+        WHERE m.user_id = #{userId}
+        AND m.belong_date = #{diaryDate}
+        AND m.turn_id = #{turnId}
+        AND m.role = 'user'
+        AND m.deleted = 0
+        AND m.created_at > diary.generated_at
+        )
+    </update>
+
 
 </mapper>

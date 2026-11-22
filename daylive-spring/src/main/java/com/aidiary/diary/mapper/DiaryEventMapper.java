@@ -64,4 +64,17 @@ public interface DiaryEventMapper {
                      @Param("turnsJson") String turnsJson,
                      @Param("peopleInvolved") String peopleInvolved);
     int insertOne(@Param("diaryEvent") DiaryEvent diaryEvent);
+
+    /**
+     * 根据turnId判断事件是否存在
+     * */
+    int existsByTurnId(@Param("userId") Long userId,
+                       @Param("turnId") String turnId);
+    /**
+     *  根据用户和日期查询事件列表
+     * */
+    List<DiaryEvent> selectByUserDate(@Param("userId") Long userId,
+                                      @Param("eventDate") LocalDate eventDate);
+
+
 }

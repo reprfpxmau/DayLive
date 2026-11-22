@@ -75,4 +75,7 @@ public interface DiaryMapper {
     int insertGenerating(@Param("userId") Long userId,
                          @Param("diaryDate") LocalDate diaryDate);
 
+    void markNeedRecalculateAfter(@Param("userId") Long userId,
+                                  @Param("diaryDate") LocalDate diaryDate,
+                                  @Param("turnId") String turnId);
 }

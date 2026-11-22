@@ -29,7 +29,7 @@ EVENT_USER_TEMPLATE = """
             {{
                 "event_type": "work / life / study / health / social / entertainment / travel / other 之一",
                 "event_name": "事件名称，不超过50个字",
-                "event_time": "HH:mm，用户没提就写null",
+                "event_time": "HH:mm，用户没提就填 null",
                 "location": "地点或null",
                 "emotion": "happy / sad / calm / angry / surprised / anxious / moved / neutral 或 null",
                 "summary": "事件摘要，不超过200个字",
@@ -45,6 +45,7 @@ EVENT_USER_TEMPLATE = """
     3. 没有事件输出 []
     4. 最多 10 条；event_time 只能是 HH:mm 或 null
     5. 不要输出 JSON 以外的任何内容
+    6. confidence 必须根据内容真实评估（0~1 之间的小数），不要照抄示例数字
 """
 
 def build_transcript(req:EventExtractRequest) -> str:
@@ -161,9 +162,10 @@ def _time(value):
     """只接受 HH:mm"""
     text = str(value).strip() if value is not None else ""
     return text if re.fullmatch(r"\d{2}:\d{2}", text) else None
-
 def _text(value, limit: int):
     if value is None:
         return None
     text = str(value).strip()
-    return text[:limit] if text else None
+    if not text or text.lower() == "null":
+        return None
+    return text[:limit]

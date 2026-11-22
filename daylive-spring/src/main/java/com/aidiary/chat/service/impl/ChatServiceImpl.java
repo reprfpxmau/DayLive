@@ -13,12 +13,15 @@ import com.aidiary.common.exception.BusinessException;
 import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.DateUtils;
 import com.aidiary.diary.mapper.DiaryEventMapper;
+import com.aidiary.diary.service.EventExtractService;
 import com.aidiary.framework.constant.UserContext;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -43,6 +46,10 @@ public class ChatServiceImpl implements ChatService {
     private DiaryEventMapper diaryEventMapper;
     @Autowired
     private AiProxyService aiProxyService;
+    @Autowired
+    private EventExtractService eventExtractService;
+    @Resource(name = "diaryTaskExecutor")
+    private ThreadPoolTaskExecutor diaryTaskExecutor;
 
 
     /**
@@ -142,6 +149,15 @@ public class ChatServiceImpl implements ChatService {
                 (fullText, tokens) -> {
                     markAiDone(userId, aiMsgId, fullText, tokens);
                     chatSessionMapper.updateStats(sessionId, 2, LocalDateTime.now());
+                    // TODO 事件抽取 已完成
+                    String turnId = req.getTurnId();
+                    diaryTaskExecutor.execute(() -> {
+                        try {
+                            eventExtractService.extract(userId,belongDate,turnId);
+                        } catch (Exception e){
+                            log.warn("事件抽取任务异常 userId={}, turnId={}", userId, turnId, e);
+                        }
+                    });
                 },
                 status -> markAiEnded(userId, aiMsgId, status));
     }

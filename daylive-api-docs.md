@@ -725,7 +725,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 1. **取用户**：`userId` 来自 accessToken。
 2. **查日记**：读 `diary`，条件 `id = ? AND user_id = ? AND deleted = 0`；未命中 → `40042`。
 3. **查事件**：读 `diary_event`，条件 `diary_id = ? AND deleted = 0`，按 `event_time ASC, id ASC`。
-4. **组装出参**：`belongDate=diary_date`、`wordCount`、`status`、`aigcMarked=1`；事件 `eventTime` 由 `DATETIME` 取 `HH:mm`，`location` 取 `event_location`，`source` 由 `source_turn_id` 推导（`manual` → manual，其余 → auto）。
+4. **组装出参**：`belongDate=diary_date`、`wordCount`、`status`、`aigcMarked=1`；事件 `eventTime` 由 `DATETIME` 取 `HH:mm`，`location` 取 `event_location`，`peopleInvolved` 由 `people_involved` JSON 数组反序列化，`source` 由 `source_turn_id` 推导（`manual` → manual，其余 → auto）。
 5. **隐藏字段**：`raw_transcript` 不对外返回。
 
 > 涉及表：`diary`、`diary_event`。只读；越权与不存在统一 `40042`。
@@ -2524,7 +2524,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 | user_id | long | 是 | 用户 ID |
 | belong_date | string | 是 | 归属日期 `yyyy-MM-dd`（按 04:00 日切） |
 | messages | array | 是 | 待抽取消息 `[{turn_id, role, content}]`，仅取 `user` 角色 |
-| existing_events | array | 否 | 当日已有事件，用于去重 `[{event_type, event_name, event_time}]` |
+| existing_events | array | 否 | 当日已有事件，用于去重 `[{event_type, event_name, event_time}]`；`people_involved` 不参与去重，可不传 |
 
 **请求示例**
 

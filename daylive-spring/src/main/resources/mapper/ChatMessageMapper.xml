@@ -96,6 +96,20 @@
         ORDER BY m.id ASC
     </select>
 
+    <select id="selectTurnUserMessages" resultType="com.aidiary.chat.entity.ChatMessage">
+        SELECT id, msg_id, session_id, user_id, turn_id, role, content,
+        belong_date, generate_status, created_at
+        FROM chat_message
+        WHERE user_id = #{userId}
+        AND turn_id = #{turnId}
+        AND role = 'user'
+        AND deleted = 0
+        AND exclude_from_diary = 0
+        AND content IS NOT NULL
+        AND content &lt;&gt; ''
+        ORDER BY id ASC
+    </select>
+
 
     <update id="softDelete">
         UPDATE chat_message

@@ -79,4 +79,10 @@ public interface ChatMessageMapper {
     /** 查询当天参与日记的消息 用于生成日记 */
     List<ChatMessage> selectForDiary(@Param("userId") Long userId,
                                      @Param("belongDate") LocalDate belongDate);
+
+    /**
+     * 查询轮次消息
+     * */
+    List<ChatMessage> selectTurnUserMessages(@Param("userId") Long userId,
+                                             @Param("turnId") String turnId);
 }

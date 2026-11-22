@@ -27,6 +27,32 @@
         LIMIT 1
     </select>
 
+    <!-- turn 级幂等：排除 manual，不限定 deleted -->
+    <select id="existsByTurnId" resultType="int">
+        SELECT COUNT(*)
+        FROM diary_event
+        WHERE user_id = #{userId}
+        AND source_turn_id &lt;&gt; 'manual'
+        AND (
+        source_turn_id = #{turnId}
+        OR JSON_CONTAINS(COALESCE(source_turn_ids, JSON_ARRAY()), JSON_QUOTE(#{turnId}))
+        )
+    </select>
+
+    <!-- 当天全部有效事件 -->
+    <select id="selectByUserDate" resultType="com.aidiary.diary.entity.DiaryEvent">
+        SELECT id, diary_id, user_id, source_turn_id, source_turn_ids,
+        event_type, event_name, event_time, event_date, event_location,
+        people_involved, emotion, summary, created_at, deleted
+        FROM diary_event
+        WHERE user_id = #{userId}
+        AND event_date = #{eventDate}
+        AND deleted = 0
+        ORDER BY event_time ASC, id ASC
+    </select>
+
+
+
     <update id="deleteEventsByDiaryId">
         UPDATE diary_event
         SET deleted = UNIX_TIMESTAMP(),
