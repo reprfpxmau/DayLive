@@ -29,10 +29,11 @@ EVENT_USER_TEMPLATE = """
             {{
                 "event_type": "work / life / study / health / social / entertainment / travel / other 之一",
                 "event_name": "事件名称，不超过50个字",
-                "event_time": "HH:mm用户没提就写null",
+                "event_time": "HH:mm，用户没提就写null",
                 "location": "地点或null",
                 "emotion": "happy / sad / calm / angry / surprised / anxious / moved / neutral 或 null",
                 "summary": "事件摘要，不超过200个字",
+                "people_involved": ["涉及人物（人名/称呼），没有就空数组"],
                 "source_turn_ids": ["只能从上面出现过的 turn_id 里选"],
                 "confidence": 0.0
             }}
@@ -125,6 +126,11 @@ def normalize_events(raw_events, known_turns: set, fallback_turn: str):
         turns = [str(t) for t in (item.get("source_turn_ids") or []) if str(t) in known_turns]
         if not turns:
             turns = [fallback_turn]
+        raw_people = item.get("people_involved")
+        if not isinstance(raw_people, list):
+            raw_people = []
+        people = [_text(p, 50) for p in raw_people]
+        people = list(dict.fromkeys(p for p in people if p))[:10]
         events.append(EventItem(
             event_type=event_type,
             event_name=name,
@@ -132,6 +138,7 @@ def normalize_events(raw_events, known_turns: set, fallback_turn: str):
             location=_text(item.get("location"), 200),
             emotion=emotion,
             summary=_text(item.get("summary"), 200),
+            people_involved=people,
             source_turn_ids=turns,
             confidence=confidence,
         ))

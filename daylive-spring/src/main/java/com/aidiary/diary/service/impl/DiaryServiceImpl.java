@@ -7,6 +7,7 @@ import com.aidiary.common.exception.BusinessException;
 import com.aidiary.common.result.Result;
 import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.DateUtils;
+import com.aidiary.common.utils.JsonUtils;
 import com.aidiary.common.vo.OkVO;
 import com.aidiary.diary.dto.DiaryEventDTO;
 import com.aidiary.diary.dto.DiaryGenerateDTO;
@@ -254,6 +255,7 @@ public class DiaryServiceImpl implements DiaryService {
                     .location(e.getEventLocation())
                     .emotion(e.getEmotion())
                     .summary(e.getSummary())
+                    .peopleInvolved(JsonUtils.parseList(e.getPeopleInvolved(), String.class))
                     .source("manual".equals(e.getSourceTurnId()) ? "manual" : "auto")
                     .build();
             eventVOs.add(ev);
@@ -323,6 +325,9 @@ public class DiaryServiceImpl implements DiaryService {
             event.setEventLocation(dto.getLocation());
             event.setEmotion(dto.getEmotion());
             event.setSummary(dto.getSummary());
+            if (dto.getPeopleInvolved() != null && !dto.getPeopleInvolved().isEmpty()){
+                event.setPeopleInvolved(JsonUtils.toJson(dto.getPeopleInvolved()));
+            }
             list.add(event);
         }
         return list;

@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * 对应日志事件
  * */
@@ -20,6 +22,8 @@ public class DiaryEventVO {
     private String location;
     private String emotion;
     private String summary;
+    /** 涉及人物（C 端 camelCase） */
+    private List<String> peopleInvolved;
     /** auto=AI 抽取（只读） / manual=用户编辑（可改） */
     private String source;
 }

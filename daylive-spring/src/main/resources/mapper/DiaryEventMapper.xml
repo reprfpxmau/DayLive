@@ -5,13 +5,26 @@
 
 
     <select id="selectByDiaryId" resultType="com.aidiary.diary.entity.DiaryEvent">
-        SELECT id, diary_id, user_id, source_turn_id, event_type, event_name,
+        SELECT id, diary_id, user_id, source_turn_id, source_turn_ids, event_type, event_name,
             event_time, event_date, event_location, people_involved,
             emotion, summary, created_at, deleted
         FROM diary_event
         WHERE diary_id = #{diaryId}
             AND deleted = 0
         ORDER BY event_time ASC,id ASC
+    </select>
+
+    <select id="selectByDedupeKey" resultType="com.aidiary.diary.entity.DiaryEvent">
+        SELECT id,diary_id,user_id,source_turn_id,event_type,event_name,
+                event_time,event_date,event_location,emotion,summary,created_at,deleted
+        FROM diary_event
+        WHERE user_id = #{userId}
+            AND event_date = #{eventDate}
+            AND event_type = #{eventType}
+            AND event_name = #{eventName}
+            AND event_time &lt;=&gt; #{eventTime,jdbcType=TIMESTAMP}
+            AND deleted = 0
+        LIMIT 1
     </select>
 
     <update id="deleteEventsByDiaryId">
@@ -42,18 +55,42 @@
         AND deleted = 0
     </update>
 
+    <update id="updateFromAi">
+        UPDATE diary_event
+        SET diary_id = COALESCE(#{diaryId,jdbcType=BIGINT}, diary_id),
+            event_location = COALESCE(#{location,jdbcType=VARCHAR}, event_location),
+            emotion = COALESCE(#{emotion,jdbcType=VARCHAR}, emotion),
+            summary = COALESCE(#{summary,jdbcType=VARCHAR}, summary),
+            source_turn_ids = COALESCE(#{turnsJson,jdbcType=VARCHAR}, source_turn_ids),
+            people_involved = COALESCE(#{peopleInvolved,jdbcType=VARCHAR}, people_involved)
+        WHERE id = #{id}
+    </update>
+
     <insert id="batchInsert">
         INSERT INTO diary_event
         (diary_id, user_id, source_turn_id, event_type, event_name,
-        event_time, event_date, event_location, emotion, summary)
+        event_time, event_date, event_location, people_involved, emotion, summary)
         VALUES
         <foreach collection="list" item="e" separator=",">
             (#{e.diaryId}, #{e.userId}, #{e.sourceTurnId},
             #{e.eventType}, #{e.eventName},
             #{e.eventTime,jdbcType=TIMESTAMP}, #{e.eventDate},
             #{e.eventLocation,jdbcType=VARCHAR},
+            #{e.peopleInvolved,jdbcType=VARCHAR},
             #{e.emotion,jdbcType=VARCHAR}, #{e.summary,jdbcType=VARCHAR})
         </foreach>
+    </insert>
+
+    <insert id="insertOne">
+        INSERT INTO diary_event
+            (diary_id, user_id, source_turn_id, source_turn_ids,
+            event_type, event_name, event_time, event_date, event_location,
+            people_involved, emotion, summary)
+        VALUES
+            (#{diaryEvent.diaryId,jdbcType=BIGINT}, #{diaryEvent.userId}, #{diaryEvent.sourceTurnId}, #{diaryEvent.sourceTurnIds,jdbcType=VARCHAR},
+            #{diaryEvent.eventType}, #{diaryEvent.eventName}, #{diaryEvent.eventTime,jdbcType=TIMESTAMP}, #{diaryEvent.eventDate}, #{diaryEvent.eventLocation,jdbcType=VARCHAR},
+            #{diaryEvent.peopleInvolved,jdbcType=VARCHAR},
+            #{diaryEvent.emotion,jdbcType=VARCHAR}, #{diaryEvent.summary,jdbcType=VARCHAR})
     </insert>
 
 </mapper>

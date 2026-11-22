@@ -46,6 +46,7 @@ class EventItem(BaseModel):
     location:Optional[str] = None
     emotion:Optional[str] = None
     summary:Optional[str] = None
+    people_involved:List[str] = Field(default_factory=list)
     source_turn_ids:List[str] = Field(default_factory=list)
     confidence:Optional[float] = None
 

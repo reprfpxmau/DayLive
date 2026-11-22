@@ -712,6 +712,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 | ├─ eventName | string | 是 | 事件名称 |
 | ├─ eventTime | string | 否 | 事件时间 `HH:mm` |
 | ├─ location | string | 否 | 地点 |
+| ├─ peopleInvolved | array | 否 | 涉及人物（内部 `people_involved` JSON 数组转驼峰） |
 | ├─ emotion | string | 否 | 情感倾向 |
 | ├─ summary | string | 否 | 摘要 |
 | ├─ source | string | 是 | `auto`（AI 抽取，只读）/ `manual`（用户编辑，可改） |
@@ -880,7 +881,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 | content | string | 否 | 正文 |
 | mood | string | 否 | 心情枚举 |
 | weather | string | 否 | 天气描述 |
-| events | array | 否 | 手动事件数组；全量替换 `source_turn_id='manual'` 的事件，AI 事件不受影响 |
+| events | array | 否 | 手动事件数组；每项含 `eventType/eventName/eventTime/location/emotion/summary/peopleInvolved`，全量替换 `source_turn_id='manual'` 的事件，AI 事件不受影响 |
 
 **返回数据**：`{ "ok": true }`
 
@@ -2373,6 +2374,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
       "event_name": "产品评审会",
       "event_time": "15:00",
       "location": "公司",
+      "people_involved": ["张三"],
       "emotion": "calm",
       "summary": "与产品部评审需求",
       "source_turn_ids": ["t_001"]
@@ -2549,6 +2551,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 | ├─ event_name | string | 是 | 事件名称（≤50 字） |
 | ├─ event_time | string | 否 | 事件时间 `HH:mm`；无法确定时为 null |
 | ├─ location | string | 否 | 地点 |
+| ├─ people_involved | array | 否 | 涉及人物（字符串数组，去重，≤10 个，每个 ≤50 字） |
 | ├─ emotion | string | 否 | 情感倾向，见「心情 / 情感倾向」枚举 |
 | ├─ summary | string | 否 | 事件摘要（≤200 字） |
 | ├─ source_turn_ids | array | 是 | 来源 `turn_id` 列表，供删除消息时级联回收 |
@@ -2564,6 +2567,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
       "event_name": "产品部需求评审会",
       "event_time": "15:00",
       "location": "公司",
+      "people_involved": ["张三", "李四"],
       "emotion": "calm",
       "summary": "与产品部开会评审新一轮需求",
       "source_turn_ids": ["t_001"],
@@ -2576,7 +2580,7 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 **去重与合并规则**
 
 - 去重键：`user_id + belong_date + event_type + event_name + event_time`
-- 命中已存在的去重键时**更新**原 `diary_event`（补全 summary / location / emotion），不新增行
+- 命中已存在的去重键时**更新**原 `diary_event`（补全 summary / location / people_involved / emotion），不新增行
 - `confidence < 0.6` 的结果丢弃，不入库
 - 单次最多返回 10 条事件，超出部分截断
 
@@ -2594,8 +2598,8 @@ data: {"code":50002,"message":"AI 响应超时","retryable":true}
 **处理逻辑**
 
 1. **Java 组装**：`messages`（仅 `user` 角色）、`existing_events`（当日已有事件），数据来源为 `chat_message` 与 `diary_event`。
-2. **Python 抽取**：按固定 JSON Schema 输出 `events[]`，包含 `event_type/event_name/event_time/location/emotion/summary/source_turn_ids/confidence`。
-3. **Python 校验**：`event_type` 必须在枚举内；`event_name` ≤ 50 字；`event_time` 必须 `HH:mm`，否则置 null；`confidence < 0.6` 丢弃。
+2. **Python 抽取**：按固定 JSON Schema 输出 `events[]`，包含 `event_type/event_name/event_time/location/people_involved/emotion/summary/source_turn_ids/confidence`。
+3. **Python 校验**：`event_type` 必须在枚举内；`event_name` ≤ 50 字；`event_time` 必须 `HH:mm`，否则置 null；`people_involved` 去重、≤10 个、每个 ≤50 字；`confidence < 0.6` 丢弃。
 4. **Java 去重**：键为 `user_id + belong_date + event_type + event_name + event_time`；命中则更新，不新增。
 5. **Java 落库**：写 `diary_event`，`source_turn_id` 取 `source_turn_ids[0]` 作为主来源；完整列表建议新增 JSON 列。
 6. **后置影响**：仅当 `diary.status=1`、`diary.diary_date=belongDate`，且触发消息的 `created_at > diary.generated_at` 时，写 `diary.status=3`（日记已过期）；`0/2/3` 不变。写 `daily_summary.recalc_status=1`。
@@ -3554,7 +3558,7 @@ sequenceDiagram
 | 3 | 断线恢复 | 不重连 SSE，轮询 `GET /messages/{msgId}`；`generateStatus=0` 继续等，1 取内容，2/3 终止 |
 | 4 | 生成状态 | 存 `chat_message.generate_status`；超时扫描：`status=0` 且创建超 10 分钟 → 置 2 |
 | 5 | 事件回执 | `biz_id=userId:belongDate`；每轮 `task_id=turn_id`，REST 兜底 `task_id=async_retry_task.id`；`diary_event.id` 由 Java 生成 |
-| 6 | 日记事件 | Python 返回 `events[]`；Java 先软删旧 `auto` 事件（`deleted_source=3`），再按 `user_id + event_date + event_type + event_name + event_time` upsert，不依赖 ID |
+| 6 | 日记事件 | Python 返回 `events[]`（含 `people_involved`）；Java 先软删旧 `auto` 事件（`deleted_source=3`），再按 `user_id + event_date + event_type + event_name + event_time` upsert，不依赖 ID |
 | 7 | 触发生成 | 已有 `status=1` → `40043`；`status=0/2/3` → 置 0；无日记 → 先 INSERT `status=0`，再建任务 |
 | 8 | 重新生成 | `status ∈ {0,1,2,3}` 一律置 0；`status=0` 且无进行中任务时允许重试 |
 | 9 | 状态机 | `0→1` 成功、`0→2` 失败、`1→3` 仅删消息/不进日记、`1/2/3→0` 显式 regenerate、`2→0` 重试 |

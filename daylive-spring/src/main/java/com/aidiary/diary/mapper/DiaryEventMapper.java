@@ -4,6 +4,8 @@ import com.aidiary.diary.entity.DiaryEvent;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Mapper
@@ -42,4 +44,24 @@ public interface DiaryEventMapper {
      * */
     int batchInsert(@Param("list") List<DiaryEvent> diaryEvents);
 
+    /**
+     * 根据去重key查找事件
+     *
+     */
+    DiaryEvent selectByDedupeKey(@Param("userId") Long userId,
+                                 @Param("eventDate") LocalDate eventDate,
+                                 @Param("eventType") String eventType,
+                                 @Param("eventName") String eventName,
+                                 @Param("eventTime") LocalDateTime eventTime);
+    /**
+     * 根据ID更新事件
+     * */
+    int updateFromAi(@Param("id") Long id,
+                     @Param("diaryId") Long diaryId,
+                     @Param("location") String location,
+                     @Param("emotion") String emotion,
+                     @Param("summary") String summary,
+                     @Param("turnsJson") String turnsJson,
+                     @Param("peopleInvolved") String peopleInvolved);
+    int insertOne(@Param("diaryEvent") DiaryEvent diaryEvent);
 }
