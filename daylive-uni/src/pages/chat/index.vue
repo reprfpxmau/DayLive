@@ -303,22 +303,24 @@
 				const d = this.activeDiary
 				const date = this.viewDate || this.belongDate
 				if (!date) return uni.showToast({ title: '还没有可生成日记的日期', icon: 'none' })
-				if (!d.hasDiary) return this.generateDiary(date)
+
+				// 没有日记：走生成接口
+				if (!d.hasDiary || !d.diaryId) return this.generateDiary(date)
+
+				// 生成中：不能再操作
 				if (d.status === 0) return uni.showToast({ title: '日记正在生成中，请稍候', icon: 'none' })
-				// 已有日记内容会被覆盖，先二次确认
-				if (d.status === 1 || d.status === 3) {
-					return uni.showModal({
-						title: '重新生成日记',
-						content: `会覆盖${this.readOnly ? this.viewDateLabel : '今天'}已有的日记内容，确定继续？`,
-						confirmText: '继续',
-						cancelText: '取消',
-						confirmColor: '#E0B22E',
-						success: (res) => {
-							if (res.confirm) this.generateDiary(date)
-						}
-					})
-				}
-				this.generateDiary(date)
+
+				// 已有日记（1/2/3）：走 regenerate，generate 会返回 40043
+				uni.showModal({
+					title: '重新生成日记',
+					content: `会覆盖${this.readOnly ? this.viewDateLabel : '今天'}已有的日记内容，确定继续？`,
+					confirmText: '继续',
+					cancelText: '取消',
+					confirmColor: '#E0B22E',
+					success: (res) => {
+						if (res.confirm) this.generateDiary(date, d.diaryId)
+					}
+				})
 			},
 			/** 今日时间线：拿服务端的归属日期与消息数 */
 			async loadToday() {
@@ -615,18 +617,25 @@
 				}
 				this.touch()
 			},
-			/** 触发当天/指定日期日记生成并轮询，成功后跳详情 */
-			async generateDiary(date) {
+			/**
+			 * 触发指定日期日记生成 / 重新生成并轮询，成功后跳详情
+			 * @param {string} [date] YYYY-MM-DD，默认今天
+			 * @param {number} [diaryId] 已有日记 id，传入则走重新生成
+			 */
+			async generateDiary(date, diaryId) {
 				const d = date || this.belongDate
 				if (!d) return uni.showToast({ title: '还没有可生成日记的日期', icon: 'none' })
 				const diaryStore = useDiaryStore()
 				try {
-					const res = await diaryStore.startGenerate(d)
-					if (res && res.diaryId) {
+					const res = await diaryStore.startGenerate(d, diaryId)
+					if (!res || (!res.taskId && !res.diaryId)) {
+						return uni.showToast({ title: '任务提交失败', icon: 'none' })
+					}
+					// 没有任务说明后端直接返回了已有日记，直接看详情
+					if (!res.taskId) {
 						return uni.navigateTo({ url: `/pages-sub/diary-sub/diary-detail/index?id=${res.diaryId}` })
 					}
-					if (!res || !res.taskId) return uni.showToast({ title: '任务提交失败', icon: 'none' })
-					uni.showToast({ title: '正在生成日记…', icon: 'none' })
+					uni.showToast({ title: diaryId ? '正在重新生成日记…' : '正在生成日记…', icon: 'none' })
 					this.refreshDiaryStatus()
 					const st = await diaryStore.watchTask(res.taskId)
 					this.refreshDiaryStatus()

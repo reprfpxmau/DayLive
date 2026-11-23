@@ -76,10 +76,15 @@ export const useDiaryStore = defineStore('diary', {
 		},
 		/**
 		 * 提交生成任务（只提交，不同步返回日记内容）
+		 * 已有日记时必须走 regenerate：generate 在后端 status=1 时返回 40043
+		 * @param {string} date YYYY-MM-DD
+		 * @param {number} [diaryId] 已有日记 id，传入则走重新生成
 		 * @returns {Promise<{taskId, diaryId}>}
 		 */
-		async startGenerate(date) {
-			const res = await diaryApi.generate({ diaryDate: date })
+		async startGenerate(date, diaryId) {
+			const res = diaryId
+				? await diaryApi.regenerate(diaryId)
+				: await diaryApi.generate({ diaryDate: date })
 			if (res && res.taskId) storageSet(TASK_KEY(date), String(res.taskId))
 			return res || {}
 		},

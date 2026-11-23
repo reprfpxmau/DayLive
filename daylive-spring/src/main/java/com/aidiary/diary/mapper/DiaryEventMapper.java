@@ -77,4 +77,10 @@ public interface DiaryEventMapper {
                                       @Param("eventDate") LocalDate eventDate);
 
 
+    /**
+     * 清空预抽取
+     * */
+    int deleteAutoEventsByUserDate(@Param("userId") Long userId,
+                                   @Param("eventDate") LocalDate eventDate,
+                                   @Param("deletedSource") Integer deletedSource);
 }

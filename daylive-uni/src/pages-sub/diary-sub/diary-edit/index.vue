@@ -229,7 +229,7 @@
 			async doRegen() {
 				const store = useDiaryStore()
 				try {
-					const res = await store.startGenerate(this.belongDate)
+					const res = await store.startGenerate(this.belongDate, this.diaryId)
 					if (!res || !res.taskId) throw new Error('任务提交失败')
 					uni.showToast({ title: '正在重新生成…', icon: 'none' })
 					const st = await store.watchTask(res.taskId)

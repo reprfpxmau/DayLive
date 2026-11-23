@@ -16,8 +16,8 @@ def get_chat_model():
     return ChatOllama(
         model=settings.ollama_model,
         base_url=settings.ollama_base_url,
-        temperature=0.3, # 控制模型的随机性，0-1之间，1表示越随机
-        num_predict=512, # 模型每次预测的最大字符数
+        temperature=0.5, # 控制模型的随机性，0-1之间，1表示越随机
+        num_predict=1024, # 模型每次预测的最大字符数
     )
 
 

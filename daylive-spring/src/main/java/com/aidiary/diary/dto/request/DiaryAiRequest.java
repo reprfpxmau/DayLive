@@ -33,5 +33,7 @@ public class DiaryAiRequest {
         private String turnId;
         private String role;
         private String content;
+        @JsonProperty("created_at")
+        private String createdAt;   // yyyy-MM-dd HH:mm
     }
 }

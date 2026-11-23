@@ -1,6 +1,6 @@
 from typing import List
 from pydantic import BaseModel, Field
-
+from app.models.request.event import EventItem
 
 class DiaryMessage(BaseModel):
     """对话消息（带轮次 ID，后续事件抽取需要）"""
@@ -24,3 +24,10 @@ class DiaryGenerateResult(BaseModel):
     content: str
     mood: str
     weather: str
+    events: List[EventItem] = Field(default_factory=list)
+
+class DiaryMessage(BaseModel):
+    turn_id: str = Field(min_length=1)
+    role: str = Field(description="user / assistant")
+    content: str = Field(min_length=1)
+    created_at: Optional[str] = Field(default=None, description="消息发送时间 yyyy-MM-dd HH:mm")

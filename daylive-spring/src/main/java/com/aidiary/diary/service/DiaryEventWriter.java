@@ -8,6 +8,7 @@ import com.aidiary.diary.mapper.DiaryEventMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -78,5 +79,15 @@ public class DiaryEventWriter {
         return ids.stream()
                 .map(id -> "\"" + id.replace("\"", "\\\"") + "\"")
                 .collect(Collectors.joining(",", "[", "]"));
+    }
+
+
+    @Transactional
+    public void replaceAutoEvents(Long diaryId, Long userId, LocalDate eventDate,
+                                  List<EventAiResult.EventItem> items){
+        // 1.作废当天预抽取的事件
+        diaryEventMapper.deleteAutoEventsByUserDate(userId, eventDate, 3);
+        // 2.写入全量抽取结果
+        write(diaryId,userId,eventDate,items);
     }
 }

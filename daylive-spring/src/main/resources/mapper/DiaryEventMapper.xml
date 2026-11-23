@@ -4,6 +4,7 @@
 <mapper namespace="com.aidiary.diary.mapper.DiaryEventMapper">
 
 
+
     <select id="selectByDiaryId" resultType="com.aidiary.diary.entity.DiaryEvent">
         SELECT id, diary_id, user_id, source_turn_id, source_turn_ids, event_type, event_name,
             event_time, event_date, event_location, people_involved,
@@ -118,5 +119,15 @@
             #{diaryEvent.peopleInvolved,jdbcType=VARCHAR},
             #{diaryEvent.emotion,jdbcType=VARCHAR}, #{diaryEvent.summary,jdbcType=VARCHAR})
     </insert>
+
+    <update id="deleteAutoEventsByUserDate">
+        UPDATE diary_event
+        SET deleted = UNIX_TIMESTAMP(),
+            deleted_source = #{deletedSource}
+        WHERE user_id = #{userId}
+        AND event_date = #{eventDate}
+        AND source_turn_id &lt;&gt; 'manual'
+        AND deleted = 0
+    </update>
 
 </mapper>

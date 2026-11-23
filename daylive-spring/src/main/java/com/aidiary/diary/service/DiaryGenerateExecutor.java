@@ -5,6 +5,7 @@ import com.aidiary.chat.mapper.ChatMessageMapper;
 import com.aidiary.chat.mapper.ChatSessionMapper;
 import com.aidiary.diary.dto.request.DiaryAiRequest;
 import com.aidiary.diary.dto.request.DiaryAiResult;
+import com.aidiary.diary.dto.request.EventAiResult;
 import com.aidiary.diary.entity.Diary;
 import com.aidiary.diary.mapper.AsyncTaskMapper;
 import com.aidiary.diary.mapper.DiaryMapper;
@@ -18,6 +19,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import javax.swing.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -39,6 +41,9 @@ public class DiaryGenerateExecutor {
     /** diary.generate_type */
     public static final int GENERATE_TYPE_AUTO = 1; // 自动生成
 
+    /** 时间 */
+    private static final DateTimeFormatter MSG_TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     @Autowired
     private AsyncTaskMapper asyncTaskMapper;
     @Autowired
@@ -49,6 +54,8 @@ public class DiaryGenerateExecutor {
     private DiaryMapper diaryMapper;
     @Autowired
     private WebClient aiWebClient;
+    @Autowired
+    private DiaryEventWriter diaryEventWriter;
 
     @Resource
     private ThreadPoolTaskExecutor executor;
@@ -73,7 +80,15 @@ public class DiaryGenerateExecutor {
                 throw new IllegalStateException("AI生成日记失败");
             }
             // 4.保存日记
-            saveDiary(userId, date, rows, result);
+            Long diaryId = saveDiary(userId, date, rows, result);
+            if (diaryId == null) {
+                throw new IllegalStateException("日记保存后未取得 ID");
+            }
+
+            // 4.1 全量重算事件
+            List<EventAiResult.EventItem> events = result.getEvents() == null ? List.of() : result.getEvents();
+            diaryEventWriter.replaceAutoEvents(diaryId,userId,date,events);
+
             // 5.会话设置为已生成
             chatSessionMapper.updateStatusByDate(userId, date, SESSION_STATUS_GENERATED);
             // 6.更新任务状态为成功
@@ -102,9 +117,6 @@ public class DiaryGenerateExecutor {
     private DiaryAiResult callPython(Long userId, LocalDate date, List<ChatMessage> rows){
         // 1.取预建的日记行
         Diary diary = diaryMapper.selectByDate(userId, date);
-        if (diary == null){
-            throw new IllegalStateException("日记行不存在，无法生成");
-        }
         // 2.构造请求参数DiaryAiRequest
         DiaryAiRequest req = new DiaryAiRequest();
         req.setDiaryId(diary.getId());
@@ -115,6 +127,7 @@ public class DiaryGenerateExecutor {
             m.setTurnId(msg.getTurnId());
             m.setRole(msg.getRole());
             m.setContent(msg.getContent());
+            m.setCreatedAt(msg.getCreatedAt() == null ? null : msg.getCreatedAt().format(MSG_TIME_FMT));
             return m;
         }).toList());
         // 4.记忆/排除轮次暂为空：消息已在 SQL 里过滤
@@ -128,7 +141,7 @@ public class DiaryGenerateExecutor {
                 .bodyToMono(DiaryAiResult.class)
                 .block(); // 块式调用，会阻塞等待结果
     }
-    private void saveDiary(Long userId, LocalDate date, List<ChatMessage> rows, DiaryAiResult result){
+    private Long saveDiary(Long userId, LocalDate date, List<ChatMessage> rows, DiaryAiResult result){
         // 1.判断日记是否存在 不存在则插入日记存在即更新
         Diary existing = diaryMapper.selectByDate(userId, date);
             // 1.1 拼接原始对话记录transcript
@@ -149,6 +162,8 @@ public class DiaryGenerateExecutor {
                     .generatedAt(LocalDateTime.now())
                     .build();
             diaryMapper.insert(diary);
+            return diary.getId();
+
         } else {
             existing.setTitle(result.getTitle());
             existing.setContent(result.getContent());
@@ -159,6 +174,7 @@ public class DiaryGenerateExecutor {
             existing.setStatus(DIARY_STATUS_SUCCESS);
             existing.setGeneratedAt(LocalDateTime.now());
             diaryMapper.updateContent(existing);
+            return existing.getId();
         }
     }
 
