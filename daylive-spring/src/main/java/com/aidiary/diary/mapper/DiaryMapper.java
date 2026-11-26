@@ -78,4 +78,6 @@ public interface DiaryMapper {
     void markNeedRecalculateAfter(@Param("userId") Long userId,
                                   @Param("diaryDate") LocalDate diaryDate,
                                   @Param("turnId") String turnId);
+
+    List<Diary> selectRecyclePage(@Param("userId") Long userId);
 }

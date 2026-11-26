@@ -4,7 +4,6 @@ package com.aidiary.diary.service.impl;
 import com.aidiary.chat.mapper.ChatMessageMapper;
 import com.aidiary.chat.mapper.ChatSessionMapper;
 import com.aidiary.common.exception.BusinessException;
-import com.aidiary.common.result.Result;
 import com.aidiary.common.result.ResultCode;
 import com.aidiary.common.utils.DateUtils;
 import com.aidiary.common.utils.JsonUtils;
@@ -493,5 +492,20 @@ public class DiaryServiceImpl implements DiaryService {
         // 5.提交任务
         diaryGenerateExecutor.submit(task.getId(), userId, diary.getDiaryDate());
         return vo;
+    }
+
+
+    @Override
+    public DiariesPageVO getDeletedDiaries(int pageNum, int pageSize) {
+       Long userId = UserContext.requireUserId();
+
+       PageHelper.startPage(pageNum, pageSize);
+       List<Diary> list = diaryMapper.selectRecyclePage(userId);
+       PageInfo<DiaryVO> page = new PageInfo(list);
+
+       DiariesPageVO vo = new DiariesPageVO();
+       vo.setList(page.getList());
+       vo.setTotal(page.getTotal());
+       return vo;
     }
 }

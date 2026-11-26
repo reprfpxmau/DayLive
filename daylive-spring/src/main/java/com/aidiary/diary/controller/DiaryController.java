@@ -71,4 +71,10 @@ public class DiaryController {
     public Result<DiaryGenerateVO> regenerate(@PathVariable Long id){
         return Result.ok(diaryService.regenerate(id));
     }
+
+    @GetMapping("/recycle")
+    public Result<DiariesPageVO> getDeletedDiaries(@RequestParam int pageNum,
+                                                   @RequestParam int pageSize){
+        return Result.ok(diaryService.getDeletedDiaries(pageNum, pageSize));
+    }
 }

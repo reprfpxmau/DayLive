@@ -98,6 +98,16 @@
         ORDER BY diary_date ASC
     </select>
 
+    <select id="selectRecyclePage" resultType="com.aidiary.diary.entity.Diary">
+        SELECT id,user_id,diary_date,title,LEFT (content,40) AS content,
+            word_count,mood,weather,status,deleted
+        FROM diary
+        WHERE user_id = #{userId}
+            AND deleted > 0
+            AND deleted >= UNIX_TIMESTAMP(NOW() - INTERVAL 30 DAY)
+        ORDER BY deleted DESC
+    </select>
+
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO diary
@@ -155,6 +165,7 @@
             updated_at = NOW()
         WHERE user_id = #{userId}
             AND id = #{id}
+            AND deleted = 0
     </update>
 
     <update id="markGenerating">

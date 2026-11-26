@@ -74,4 +74,12 @@ public interface DiaryService {
      * @return 生成结果
      */
     DiaryGenerateVO regenerate(Long diaryId);
+
+    /**
+     * 获取已删除的日记分页列表
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 已删除的日记分页列表
+     */
+    DiariesPageVO getDeletedDiaries(int pageNum, int pageSize);
 }
