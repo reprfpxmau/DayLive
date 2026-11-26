@@ -78,6 +78,7 @@
 	import MoodTag from '@/components/diary/MoodTag.vue'
 	import EventTag from '@/components/diary/EventTag.vue'
 	import { useUserStore } from '@/store/modules/user'
+	import { useDiaryStore } from '@/store/modules/diary'
 	import * as diaryApi from '@/api/diary'
 	import { moodIdOf } from '@/config/constants.js'
 
@@ -169,16 +170,25 @@
 			onShare() {
 				uni.showToast({ title: '分享功能开发中', icon: 'none' })
 			},
+			/** 删除：软删除到回收站，30 天内可恢复 */
 			onDelete() {
+				if (!this.diaryId) return
 				uni.showModal({
 					title: '删除日记',
 					content: '删除后日记会先移入回收站，30 天内可以恢复。',
 					confirmText: '删除',
 					confirmColor: '#C86B5A',
-					success: (res) => {
-						if (res.confirm) {
+					success: async (res) => {
+						if (!res.confirm) return
+						uni.showLoading({ title: '删除中', mask: true })
+						try {
+							await useDiaryStore().remove(this.diaryId)
+							uni.hideLoading()
 							uni.showToast({ title: '已移入回收站', icon: 'none' })
 							setTimeout(() => uni.navigateBack(), 600)
+						} catch (e) {
+							uni.hideLoading()
+							uni.showToast({ title: (e && e.message) || '删除失败，请稍后重试', icon: 'none' })
 						}
 					}
 				})

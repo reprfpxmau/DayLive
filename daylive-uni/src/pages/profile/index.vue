@@ -92,6 +92,7 @@
 					{ label: '心情统计', icon: '/static/icons/icon-chart.png', url: '/pages-sub/user-sub/mood/index' },
 					{ label: '记忆管理', icon: '/static/icons/icon-memory.png', value: `${this.overview.memoryCount} 条`, url: '/pages-sub/user-sub/memory/index' },
 					{ label: '数据导出', icon: '/static/icons/icon-export.png', url: '/pages-sub/user-sub/data-export/index' },
+					{ label: '回收站', icon: '/static/icons/icon-trash.png', url: '/pages-sub/diary-sub/recycle/index' },
 					{ label: '用户相关', icon: '/static/icons/icon-lock.png', url: '/pages-sub/user-sub/privacy/index' },
 					{ label: '账号与安全', icon: '/static/icons/icon-doc.png', url: '/pages-sub/user-sub/account/index' },
 					{ label: '设置', icon: '/static/icons/icon-bell.png', url: '/pages-sub/user-sub/settings/index' }
