@@ -83,4 +83,6 @@ public interface DiaryEventMapper {
     int deleteAutoEventsByUserDate(@Param("userId") Long userId,
                                    @Param("eventDate") LocalDate eventDate,
                                    @Param("deletedSource") Integer deletedSource);
+
+    void restoreDiaryById(@Param("diaryId") Long diaryId);
 }

@@ -130,4 +130,12 @@
         AND deleted = 0
     </update>
 
+    <update id="restoreDiaryById">
+        UPDATE diary_event
+        SET deleted = 0,
+            deleted_source = 0
+        WHERE diary_id = #{diaryId}
+            AND deleted_source = 1
+    </update>
+
 </mapper>

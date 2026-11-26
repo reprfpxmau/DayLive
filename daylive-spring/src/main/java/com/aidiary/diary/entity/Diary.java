@@ -30,7 +30,7 @@ public class Diary {
     private Boolean isPublic;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private Boolean deleted;
+    private Long deleted;
 
 
 

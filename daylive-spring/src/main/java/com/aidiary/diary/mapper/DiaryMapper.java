@@ -5,6 +5,7 @@ import com.aidiary.diary.dto.DiaryUpdateDTO;
 import com.aidiary.diary.entity.Diary;
 import com.aidiary.diary.entity.DiaryEvent;
 import com.aidiary.diary.vo.DiaryVO;
+import com.aidiary.diary.vo.RecycleDiaryVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -79,5 +80,17 @@ public interface DiaryMapper {
                                   @Param("diaryDate") LocalDate diaryDate,
                                   @Param("turnId") String turnId);
 
-    List<Diary> selectRecyclePage(@Param("userId") Long userId);
+    /** 查询回收站日记列表 */
+    List<RecycleDiaryVO> selectRecyclePage(@Param("userId") Long userId);
+
+    /** 查询回收站中的日记信息 */
+    Diary selectDeletedById(@Param("id") Long id,
+                            @Param("userId") Long userId);
+
+    /** 恢复日记 */
+    int restoreDiary(@Param("id") Long id,
+                     @Param("userId") Long userId);
+
+
+
 }

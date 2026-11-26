@@ -5,6 +5,7 @@ import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
 import com.aidiary.diary.dto.DiaryUpdateDTO;
 import com.aidiary.diary.vo.*;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
@@ -81,5 +82,12 @@ public interface DiaryService {
      * @param pageSize 每页大小
      * @return 已删除的日记分页列表
      */
-    DiariesPageVO getDeletedDiaries(int pageNum, int pageSize);
+    RecyclePageVO getDeletedDiaries(int pageNum, int pageSize);
+
+    /**
+     * 恢复日记
+     * @param id 日记ID
+     * @return 恢复结果
+     */
+    OkVO restoreDiary(Long id);
 }

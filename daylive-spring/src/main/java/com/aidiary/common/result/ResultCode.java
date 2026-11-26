@@ -51,6 +51,7 @@ public enum ResultCode {
     OPERATION_NOT_ALLOWED(40044, "当前不可操作"),
     TASK_NOT_FOUND(40045, "任务不存在"),
     DIARY_NO_MESSAGE(40046, "当天无可生成消息"),
+    DIARY_RECOVERY_PERIOD_OVER(40047, "日记已超恢复期限"),
 
             // ---------- 文件与存储 ----------
     FILE_TOO_LARGE(40050, "文件过大"),

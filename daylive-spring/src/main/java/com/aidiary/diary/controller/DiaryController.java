@@ -73,8 +73,15 @@ public class DiaryController {
     }
 
     @GetMapping("/recycle")
-    public Result<DiariesPageVO> getDeletedDiaries(@RequestParam int pageNum,
+    public Result<RecyclePageVO> getDeletedDiaries(@RequestParam int pageNum,
                                                    @RequestParam int pageSize){
         return Result.ok(diaryService.getDeletedDiaries(pageNum, pageSize));
     }
+
+
+    @PostMapping("/{id}/restore")
+    public Result<OkVO> restore(@PathVariable Long id){
+        return Result.ok(diaryService.restoreDiary(id));
+    }
+
 }

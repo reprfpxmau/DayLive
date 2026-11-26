@@ -496,16 +496,58 @@ public class DiaryServiceImpl implements DiaryService {
 
 
     @Override
-    public DiariesPageVO getDeletedDiaries(int pageNum, int pageSize) {
+    public RecyclePageVO getDeletedDiaries(int pageNum, int pageSize) {
        Long userId = UserContext.requireUserId();
 
        PageHelper.startPage(pageNum, pageSize);
-       List<Diary> list = diaryMapper.selectRecyclePage(userId);
-       PageInfo<DiaryVO> page = new PageInfo(list);
+       List<RecycleDiaryVO> list = diaryMapper.selectRecyclePage(userId);
+       PageInfo<RecycleDiaryVO> page = new PageInfo(list);
 
-       DiariesPageVO vo = new DiariesPageVO();
+        RecyclePageVO vo = new RecyclePageVO();
        vo.setList(page.getList());
        vo.setTotal(page.getTotal());
        return vo;
+    }
+
+    @Transactional
+    @Override
+    public OkVO restoreDiary(Long id) {
+        Long userId = UserContext.requireUserId();
+        // 1.从回收站中查询指定id的日记
+        Diary diary = diaryMapper.selectDeletedById(id,userId);
+        if (diary == null){
+            // 1.1日记不存在
+            throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
+        }
+
+        // 2.判断日记是否在恢复期内
+        long now = System.currentTimeMillis() / 1000;
+        long expireBefore = now - 30L * 24 * 3600;
+        if (diary.getDeleted() == null || diary.getDeleted() < expireBefore){
+            throw BusinessException.of(ResultCode.DIARY_RECOVERY_PERIOD_OVER);
+        }
+
+        // 3.从回收站中查询指定id的日记的日期
+        LocalDate date = diary.getDiaryDate();
+        Diary restored = diaryMapper.selectByDate(userId,date);
+        if (restored != null){
+            // 3.1日记已存在 无法恢复
+            throw BusinessException.of(ResultCode.DIARY_ALREADY_EXISTS);
+        }
+        // 4.恢复日记
+        try {
+        int rows = diaryMapper.restoreDiary(id,userId);
+        if (rows == 0){
+                throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
+            }
+        } catch (DuplicateKeyException e){
+            throw BusinessException.of(ResultCode.DIARY_ALREADY_EXISTS);
+        }
+        // 5.恢复日记事件
+        Long diaryId = id;
+        diaryEventMapper.restoreDiaryById(diaryId);
+        int sessionStatus = Integer.valueOf(1).equals(diary.getStatus()) ? 1 : 0;
+        chatSessionMapper.updateStatusByDate(userId, date, sessionStatus);
+        return OkVO.of();
     }
 }

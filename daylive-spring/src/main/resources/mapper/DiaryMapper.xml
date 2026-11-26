@@ -98,14 +98,30 @@
         ORDER BY diary_date ASC
     </select>
 
-    <select id="selectRecyclePage" resultType="com.aidiary.diary.entity.Diary">
-        SELECT id,user_id,diary_date,title,LEFT (content,40) AS content,
-            word_count,mood,weather,status,deleted
+    <select id="selectRecyclePage" resultType="com.aidiary.diary.vo.RecycleDiaryVO">
+        SELECT id,
+        diary_date AS belongDate,
+        title,
+        LEFT(content, 40) AS content,
+        mood,
+        weather,
+        status,
+        FROM_UNIXTIME(deleted) AS deletedAt
         FROM diary
         WHERE user_id = #{userId}
-            AND deleted > 0
-            AND deleted >= UNIX_TIMESTAMP(NOW() - INTERVAL 30 DAY)
+        AND deleted > 0
+        AND deleted >= UNIX_TIMESTAMP(NOW() - INTERVAL 30 DAY)
         ORDER BY deleted DESC
+    </select>
+
+    <select id="selectDeletedById" resultType="com.aidiary.diary.entity.Diary">
+        SELECT id, user_id, diary_date, title, content, word_count, mood, weather,
+        status, generated_at, version, deleted, created_at, updated_at
+        FROM diary
+        WHERE id = #{id}
+        AND user_id = #{userId}
+        AND deleted > 0
+        LIMIT 1
     </select>
 
 
@@ -203,6 +219,15 @@
         AND m.deleted = 0
         AND m.created_at > diary.generated_at
         )
+    </update>
+
+    <update id="restoreDiary">
+        UPDATE diary
+        SET deleted = 0,
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+            AND id = #{id}
+            AND deleted > 0
     </update>
 
 
