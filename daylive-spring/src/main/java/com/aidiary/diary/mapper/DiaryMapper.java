@@ -92,5 +92,7 @@ public interface DiaryMapper {
                      @Param("userId") Long userId);
 
 
-
+    /** 永久删除日记 */
+    int permanentDiary(@Param("id") Long id,
+                       @Param("userId") Long userId);
 }

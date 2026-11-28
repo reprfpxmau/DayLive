@@ -84,5 +84,13 @@ public interface DiaryEventMapper {
                                    @Param("eventDate") LocalDate eventDate,
                                    @Param("deletedSource") Integer deletedSource);
 
+    /**
+     * 根据日记ID恢复日记
+     * */
     void restoreDiaryById(@Param("diaryId") Long diaryId);
+
+    /**
+     * 根据ID物理删除事件
+     * */
+    void deletePhysicallyByDiaryId(@Param("diaryId") Long diaryId);
 }

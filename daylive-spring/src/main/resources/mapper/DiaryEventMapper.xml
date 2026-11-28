@@ -3,6 +3,10 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aidiary.diary.mapper.DiaryEventMapper">
 
+    <delete id="deletePhysicallyByDiaryId">
+        DELETE FROM diary_event
+        WHERE diary_id = #{diaryId}
+    </delete>
 
 
     <select id="selectByDiaryId" resultType="com.aidiary.diary.entity.DiaryEvent">

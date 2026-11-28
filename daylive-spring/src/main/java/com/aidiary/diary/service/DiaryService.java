@@ -90,4 +90,11 @@ public interface DiaryService {
      * @return 恢复结果
      */
     OkVO restoreDiary(Long id);
+
+    /**
+     * 永久删除日记
+     * @param id 日记ID
+     * @return 删除结果
+     */
+    OkVO permanentDiary(Long id);
 }

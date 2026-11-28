@@ -550,4 +550,22 @@ public class DiaryServiceImpl implements DiaryService {
         chatSessionMapper.updateStatusByDate(userId, date, sessionStatus);
         return OkVO.of();
     }
+
+    @Transactional
+    @Override
+    public OkVO permanentDiary(Long id) {
+        Long userId = UserContext.requireUserId();
+        // 1.从回收站中查询指定id的日记
+        Diary diary = diaryMapper.selectDeletedById(id,userId);
+        if (diary == null){
+            // 1.1日记不存在
+            throw BusinessException.of(ResultCode.DIARY_NOT_FOUND);
+        }
+        // 2.物理删除事件
+        Long diaryId = id;
+        diaryEventMapper.deletePhysicallyByDiaryId(diaryId);
+        // 3.物理删除日记
+        diaryMapper.permanentDiary(id,userId);
+        return OkVO.of();
+    }
 }

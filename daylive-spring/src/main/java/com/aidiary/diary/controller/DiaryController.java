@@ -84,4 +84,9 @@ public class DiaryController {
         return Result.ok(diaryService.restoreDiary(id));
     }
 
+    @DeleteMapping("/{id}/permanent")
+    public Result<OkVO> permanentDelete(@PathVariable Long id){
+        return Result.ok(diaryService.permanentDiary(id));
+    }
+
 }
