@@ -12,10 +12,10 @@ import com.aidiary.diary.dto.DiaryEventDTO;
 import com.aidiary.diary.dto.DiaryGenerateDTO;
 import com.aidiary.diary.dto.DiaryQueryDTO;
 import com.aidiary.diary.dto.DiaryUpdateDTO;
-import com.aidiary.diary.entity.AsyncTask;
+import com.aidiary.diary.entity.AsyncRetryTask;
 import com.aidiary.diary.entity.Diary;
 import com.aidiary.diary.entity.DiaryEvent;
-import com.aidiary.diary.mapper.AsyncTaskMapper;
+import com.aidiary.diary.mapper.AsyncRetryTaskMapper;
 import com.aidiary.diary.mapper.DiaryEventMapper;
 import com.aidiary.diary.mapper.DiaryMapper;
 import com.aidiary.diary.service.DiaryGenerateExecutor;
@@ -62,7 +62,7 @@ public class DiaryServiceImpl implements DiaryService {
     @Autowired
     private ChatSessionMapper chatSessionMapper;
     @Autowired
-    private AsyncTaskMapper asyncTaskMapper;
+    private AsyncRetryTaskMapper asyncRetryTaskMapper;
     @Autowired
     private DiaryGenerateExecutor diaryGenerateExecutor;
     @Autowired
@@ -126,13 +126,13 @@ public class DiaryServiceImpl implements DiaryService {
         DiaryGenerateVO vo = new DiaryGenerateVO();
         vo.setDiaryId(diaryId);
         String bizId = userId + ":" + date;
-        AsyncTask active = asyncTaskMapper.selectActiveByBizId(TASK_TYPE_DIARY_GENERATE, bizId);
+        AsyncRetryTask active = asyncRetryTaskMapper.selectActiveByBizId(TASK_TYPE_DIARY_GENERATE, bizId);
         if (active != null){
             vo.setTaskId(active.getId());
             return vo;
         }
         // 6.新建任务
-        AsyncTask task = AsyncTask.builder()
+        AsyncRetryTask task = AsyncRetryTask.builder()
                 .taskType(TASK_TYPE_DIARY_GENERATE)
                 .bizId(bizId)
                 .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + date + "\"}")
@@ -140,7 +140,7 @@ public class DiaryServiceImpl implements DiaryService {
                 .retryCount(0)
                 .maxRetry(3)
                 .build();
-        asyncTaskMapper.insert(task);
+        asyncRetryTaskMapper.insert(task);
         vo.setTaskId(task.getId());
         // 7.所有写库完成后再提交执行器（本方法不能加事务）
         diaryGenerateExecutor.submit(task.getId(), userId, date);
@@ -151,7 +151,7 @@ public class DiaryServiceImpl implements DiaryService {
     public DiaryTaskStatusVO getGenerateStatus(Long taskId){
         Long userId = UserContext.requireUserId();
         // 1.查询任务
-        AsyncTask task = asyncTaskMapper.selectById(taskId);
+        AsyncRetryTask task = asyncRetryTaskMapper.selectById(taskId);
         if (task == null || !belongsTo(task.getBizId(), userId)){
             throw BusinessException.of(ResultCode.TASK_NOT_FOUND);
         }
@@ -471,7 +471,7 @@ public class DiaryServiceImpl implements DiaryService {
         vo.setDiaryId(diary.getId());
         // 2.防重复：进行中的任务直接复用
         String bizId = userId + ":" + diary.getDiaryDate();
-        AsyncTask active = asyncTaskMapper.selectActiveByBizId(TASK_TYPE_DIARY_GENERATE, bizId);
+        AsyncRetryTask active = asyncRetryTaskMapper.selectActiveByBizId(TASK_TYPE_DIARY_GENERATE, bizId);
         if (active != null){
             vo.setTaskId(active.getId());
             return vo;
@@ -479,7 +479,7 @@ public class DiaryServiceImpl implements DiaryService {
         // 3.置生成中：0/1/2/3 一律 → 0，旧正文保留
         diaryMapper.markGenerating(userId, diary.getDiaryDate());
         // 4.新建任务
-        AsyncTask task = AsyncTask.builder()
+        AsyncRetryTask task = AsyncRetryTask.builder()
                 .taskType(TASK_TYPE_DIARY_GENERATE)
                 .bizId(bizId)
                 .payload("{\"userId\":\"" + userId + "\",\"diaryDate\":\"" + diary.getDiaryDate() + "\"}")
@@ -487,7 +487,7 @@ public class DiaryServiceImpl implements DiaryService {
                 .retryCount(0)
                 .maxRetry(3)
                 .build();
-        asyncTaskMapper.insert(task);
+        asyncRetryTaskMapper.insert(task);
         vo.setTaskId(task.getId());
         // 5.提交任务
         diaryGenerateExecutor.submit(task.getId(), userId, diary.getDiaryDate());

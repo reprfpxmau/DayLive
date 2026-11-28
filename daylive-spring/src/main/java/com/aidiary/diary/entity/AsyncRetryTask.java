@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class AsyncTask {
+public class AsyncRetryTask {
     private Long id;
     private String taskType;
     private String bizId;

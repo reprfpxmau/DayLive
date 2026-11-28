@@ -7,7 +7,7 @@ import com.aidiary.diary.dto.request.DiaryAiRequest;
 import com.aidiary.diary.dto.request.DiaryAiResult;
 import com.aidiary.diary.dto.request.EventAiResult;
 import com.aidiary.diary.entity.Diary;
-import com.aidiary.diary.mapper.AsyncTaskMapper;
+import com.aidiary.diary.mapper.AsyncRetryTaskMapper;
 import com.aidiary.diary.mapper.DiaryMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +16,6 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import javax.swing.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -45,7 +44,7 @@ public class DiaryGenerateExecutor {
     private static final DateTimeFormatter MSG_TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     @Autowired
-    private AsyncTaskMapper asyncTaskMapper;
+    private AsyncRetryTaskMapper asyncRetryTaskMapper;
     @Autowired
     private ChatMessageMapper chatMessageMapper;
     @Autowired
@@ -68,7 +67,7 @@ public class DiaryGenerateExecutor {
     public void run(Long taskId, Long userId, LocalDate date){
         try {
             // 1. 更新任务状态为处理中
-            asyncTaskMapper.updateStatus(taskId, TASK_PROCESSING, null);
+            asyncRetryTaskMapper.updateStatus(taskId, TASK_PROCESSING, null);
             // 2.查询当天对话有效消息
             List<ChatMessage> rows = chatMessageMapper.selectForDiary(userId, date);
             if (rows.isEmpty()) {
@@ -92,7 +91,7 @@ public class DiaryGenerateExecutor {
             // 5.会话设置为已生成
             chatSessionMapper.updateStatusByDate(userId, date, SESSION_STATUS_GENERATED);
             // 6.更新任务状态为成功
-            asyncTaskMapper.updateStatus(taskId, TASK_SUCCESS, null);
+            asyncRetryTaskMapper.updateStatus(taskId, TASK_SUCCESS, null);
             log.info("日记生成成功taskId={}，userId={}，date={}", taskId, userId, date);
 
         } catch (Exception e) {
@@ -103,7 +102,7 @@ public class DiaryGenerateExecutor {
             }else if (errMsg.length() > 2000){
                 errMsg = errMsg.substring(0, 2000);
             }
-            asyncTaskMapper.updateStatus(taskId, TASK_FAILURE, errMsg); // 更新任务状态为失败
+            asyncRetryTaskMapper.updateStatus(taskId, TASK_FAILURE, errMsg); // 更新任务状态为失败
             try {
                 diaryMapper.markFailed(userId, date); // 更新日记状态为失败
             } catch (Exception ex) {

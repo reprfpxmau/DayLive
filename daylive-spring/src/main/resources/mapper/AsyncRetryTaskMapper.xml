@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.aidiary.diary.mapper.AsyncTaskMapper">
+<mapper namespace="com.aidiary.diary.mapper.AsyncRetryTaskMapper">
 
 
 
-    <select id="selectActiveByBizId" resultType="com.aidiary.diary.entity.AsyncTask">
+    <select id="selectActiveByBizId" resultType="com.aidiary.diary.entity.AsyncRetryTask">
         SELECT id,task_type, biz_id,status,error_msg,created_at,updated_at
         FROM async_retry_task
         WHERE task_type = #{taskType}
@@ -15,7 +15,7 @@
         LIMIT 1
     </select>
 
-    <select id="selectById" resultType="com.aidiary.diary.entity.AsyncTask">
+    <select id="selectById" resultType="com.aidiary.diary.entity.AsyncRetryTask">
         SELECT id, task_type, biz_id, payload, status, retry_count, max_retry,
             next_retry_at, locked_by, lock_until, version, error_msg,
             created_at, updated_at
