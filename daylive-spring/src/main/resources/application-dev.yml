@@ -88,3 +88,5 @@ daylive:
   cleanup:
     recycle-cron: "0 0 2 * * ?"   # 回收站清理执行时间（每天 02:00）
     recycle-retention-days: 30    # 回收站保留天数
+  task:
+    retry-cron: "0 * * * * ?"   # 每分钟扫描一次僵死任务

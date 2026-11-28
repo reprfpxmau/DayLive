@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 日记生成执行器
@@ -42,6 +43,11 @@ public class DiaryGenerateExecutor {
 
     /** 时间 */
     private static final DateTimeFormatter MSG_TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    /** 任务锁租期：10 分钟，够 AI 生成 + 事件重算 */
+    private static final int LOCK_SECONDS = 10 * 60;
+    /** 当前实例标识，用于 locked_by */
+    private static final String INSTANCE_ID = UUID.randomUUID().toString();
 
     @Autowired
     private AsyncRetryTaskMapper asyncRetryTaskMapper;
@@ -67,7 +73,7 @@ public class DiaryGenerateExecutor {
     public void run(Long taskId, Long userId, LocalDate date){
         try {
             // 1. 更新任务状态为处理中
-            asyncRetryTaskMapper.updateStatus(taskId, TASK_PROCESSING, null);
+            asyncRetryTaskMapper.markProcessing(taskId,INSTANCE_ID,LOCK_SECONDS);
             // 2.查询当天对话有效消息
             List<ChatMessage> rows = chatMessageMapper.selectForDiary(userId, date);
             if (rows.isEmpty()) {

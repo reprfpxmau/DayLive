@@ -4,6 +4,8 @@ import com.aidiary.diary.entity.AsyncRetryTask;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Mapper;
 
+import java.util.List;
+
 @Mapper
 public interface AsyncRetryTaskMapper {
 
@@ -21,4 +23,18 @@ public interface AsyncRetryTaskMapper {
     int updateStatus(@Param("id") Long id,
                      @Param("status") int status,
                      @Param("errorMsg") String errorMsg);
+
+    // 标记任务为处理中，并写入锁定信息
+    int markProcessing(@Param("id") Long id,
+                       @Param("lockedBy") String lockedBy,
+                       @Param("lockSeconds") int lockSeconds);
+
+    // 查询重试候选任务
+    List<AsyncRetryTask> selectRetryCandidates(@Param("limit") int limit);
+
+    // 抢占任务
+    int claimTask(@Param("id") Long id,
+                  @Param("fromStatus") int fromStatus,
+                  @Param("lockedBy") String lockedBy,
+                  @Param("lockSeconds") int lockSeconds);
 }

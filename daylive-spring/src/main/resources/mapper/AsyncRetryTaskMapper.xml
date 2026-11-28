@@ -23,6 +23,17 @@
         WHERE id = #{id}
     </select>
 
+    <select id="selectRetryCandidates" resultType="com.aidiary.diary.entity.AsyncRetryTask">
+        SELECT id, task_type, biz_id, payload, status, retry_count, max_retry,
+                next_retry_at, locked_by, lock_until, version, error_msg,
+                created_at, updated_at
+        FROM async_retry_task
+        WHERE (status = 0 AND (next_retry_at IS NULL OR next_retry_at &lt;= NOW()))
+            OR (status = 1 AND (lock_until IS NULL OR lock_until &lt; NOW()))
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO async_retry_task
             (task_type,biz_id,payload,status,retry_count,max_retry)
@@ -34,8 +45,38 @@
         UPDATE async_retry_task
         SET status = #{status},
             error_msg = #{errorMsg,jdbcType=LONGVARCHAR},
+            locked_by = null,
+            lock_until = null,
             updated_at = NOW()
         WHERE id = #{id}
     </update>
+
+    <update id="claimTask">
+        UPDATE async_retry_task
+        SET status = 1,
+            locked_by = #{lockedBy},
+            lock_until = DATE_ADD(NOW(), INTERVAL #{lockSeconds} SECOND),
+            retry_count = retry_count + 1,
+            version = version + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+            AND status = #{fromStatus}
+        <if test = "fromStatus == 0">
+            AND (next_retry_at IS NULL OR next_retry_at &lt;= NOW())
+        </if>
+        <if test = "fromStatus == 1">
+            AND (lock_until IS NULL OR lock_until &lt; NOW())
+        </if>
+    </update>
+
+    <update id="markProcessing">
+        UPDATE async_retry_task
+        SET status = 1,
+            locked_by = #{lockedBy},
+            lock_until = DATE_ADD(NOW(), INTERVAL #{lockSeconds} SECOND),
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
 
 </mapper>
