@@ -93,4 +93,9 @@ public interface DiaryEventMapper {
      * 根据ID物理删除事件
      * */
     void deletePhysicallyByDiaryId(@Param("diaryId") Long diaryId);
+
+    /**
+     * 定时任务根据日记ID列表删除事件
+     * */
+    void deleteEventsByDiaryIds(@Param("ids") List<Long> ids);
 }

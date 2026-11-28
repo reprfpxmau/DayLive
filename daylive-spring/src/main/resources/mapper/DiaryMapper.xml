@@ -9,6 +9,15 @@
             AND deleted > 0
     </delete>
 
+    <delete id="deleteDiariesByIds">
+        DELETE FROM diary
+        WHERE id IN
+            <foreach item="id" collection="ids" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+            AND deleted > 0
+    </delete>
+
 
     <select id="selectDiariesPage" resultType="com.aidiary.diary.vo.DiaryVO">
         SELECT d.id,
@@ -127,6 +136,15 @@
         AND user_id = #{userId}
         AND deleted > 0
         LIMIT 1
+    </select>
+
+    <select id="selectExpiredDeletedIds" resultType="java.lang.Long">
+        SELECT id
+        FROM diary
+        WHERE deleted > 0
+            AND deleted &lt; #{before}
+        ORDER BY deleted ASC
+        LIMIT #{limit}
     </select>
 
 

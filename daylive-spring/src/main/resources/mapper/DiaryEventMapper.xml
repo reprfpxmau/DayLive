@@ -8,6 +8,14 @@
         WHERE diary_id = #{diaryId}
     </delete>
 
+    <delete id="deleteEventsByDiaryIds">
+        DELETE FROM diary_event
+        WHERE diary_id IN
+            <foreach item="id" collection="ids" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+    </delete>
+
 
     <select id="selectByDiaryId" resultType="com.aidiary.diary.entity.DiaryEvent">
         SELECT id, diary_id, user_id, source_turn_id, source_turn_ids, event_type, event_name,

@@ -95,4 +95,11 @@ public interface DiaryMapper {
     /** 永久删除日记 */
     int permanentDiary(@Param("id") Long id,
                        @Param("userId") Long userId);
+
+    /** 查询过期的删除的日记ID列表 */
+    List<Long> selectExpiredDeletedIds(@Param("before") long before,
+                                       @Param("limit") int limit);
+
+    /** 定时任务根据ID列表永久删除日记 */
+    void deleteDiariesByIds(@Param("ids") List<Long> ids);
 }
